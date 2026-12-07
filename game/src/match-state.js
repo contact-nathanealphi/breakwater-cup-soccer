@@ -7,14 +7,24 @@ import { makeRng } from './rng.js';
 export function formationSpots(team) {
   const dir = team === 0 ? 1 : -1;
   const gx = team === 0 ? PITCH.x + 34 : PITCH.right - 34;
-  const base = [
+  if (team === 1) {
+    // BREAKWATER 1-2-1: one defender, two midfielders, one forward.
+    return [
+      { x: gx, y: PITCH.cy, role: 'GK' },
+      { x: PITCH.cx - dir * 320, y: PITCH.cy, role: 'DF' },
+      { x: PITCH.cx - dir * 140, y: PITCH.cy - 110, role: 'MF' },
+      { x: PITCH.cx - dir * 140, y: PITCH.cy + 110, role: 'MF' },
+      { x: PITCH.cx - dir * 40, y: PITCH.cy + 40, role: 'FW' },
+    ];
+  }
+  // HARBOUR 2-1-1: two defenders, one midfielder, one forward.
+  return [
     { x: gx, y: PITCH.cy, role: 'GK' },
     { x: PITCH.cx - dir * 300, y: PITCH.cy - 120, role: 'DF' },
     { x: PITCH.cx - dir * 300, y: PITCH.cy + 120, role: 'DF' },
     { x: PITCH.cx - dir * 90, y: PITCH.cy - 60, role: 'MF' },
     { x: PITCH.cx - dir * 40, y: PITCH.cy + 70, role: 'FW' },
   ];
-  return base;
 }
 
 export function newMatch(seed = 1, cupRound = 0, twoPlayer = false) {
@@ -44,7 +54,9 @@ export function newMatch(seed = 1, cupRound = 0, twoPlayer = false) {
 }
 
 export function clockText(m) {
-  const totalSec = Math.min(90 * 60 + (m.golden ? 120 : 0), (m.time / MATCH_SECONDS) * 90 * 60);
+  const totalSec = m.golden
+    ? 90 * 60 + Math.min(120, (m.goldenT || 0) * 10)
+    : Math.min(90 * 60, (m.time / MATCH_SECONDS) * 90 * 60);
   const mm = Math.floor(totalSec / 60), ss = Math.floor(totalSec % 60);
   return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
 }

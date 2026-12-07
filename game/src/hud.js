@@ -121,7 +121,7 @@ export function drawPillBox(ctx, pill) {
 
 export function drawLadder(ctx, m, y = 584) {
   CUP_ROUNDS.forEach((r, i) => {
-    const x = 170 + i * 370, w = 352;
+    const x = 94 + i * 370, w = 352;
     const done = m.cupResults[i];
     box(ctx, x, y, w, 62, i === m.cupRound ? 'rgba(90,60,8,0.92)' : 'rgba(6,18,36,0.88)');
     const line1 = done ? `${r.name} ${done}` : `${r.name} ${i === m.cupRound ? `${m.score[0]}–${m.score[1]}` : '—'}`;
@@ -140,19 +140,23 @@ export function drawKeycaps(ctx) {
     text(ctx, k, x + 66, 492, ks, '#ffd166');
     text(ctx, label, x + 66, 524, 20, '#ffffff');
   });
-  text(ctx, '2P: ARROWS + , PASS · . SHOT · / THROUGH    P PAUSE · M MUTE · R REMATCH', W / 2, 566, 24, '#bfe3ff');
+  box(ctx, 240, 546, 800, 36, 'rgba(6,18,36,0.88)');
+  text(ctx, 'T = 2P ON/OFF · 2P: ARROWS + , PASS · . SHOT · / THROUGH', W / 2, 571, 23, '#bfe3ff');
+  text(ctx, 'P PAUSE · M MUTE · R REMATCH · V REPLAY', W / 2, 606, 20, '#ffffff');
 }
 
 export function drawFulltime(ctx, m) {
-  box(ctx, 340, 126, 600, 142);
+  box(ctx, 340, 126, 600, 142, 'rgba(6,18,36,0.97)');
   text(ctx, `FULL TIME ${m.score[0]}–${m.score[1]}`, W / 2, 182, 44, '#ffd166');
   const poss = m.possession[0] + m.possession[1] > 0 ? Math.round((m.possession[0] / (m.possession[0] + m.possession[1])) * 100) : 50;
   const acc = m.stats.passes[0] ? Math.round((m.stats.passOk[0] / m.stats.passes[0]) * 100) : 0;
-  const top = m.scorers[0][0] || 'MARA';
-  const goals = m.scorers[0].filter((n) => n === top).length || 1;
+  const counts = {};
+  m.scorers[0].forEach((n) => { counts[n] = (counts[n] || 0) + 1; });
+  const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || 'MARA';
+  const goals = counts[top] || 1;
   text(ctx, `SHOTS ${m.stats.shots[0]}–${m.stats.shots[1]} · POSS ${poss}% · PASS ${acc}%`, W / 2, 224, 27);
   text(ctx, `TOP SCORER ${top} ${goals} GOAL${goals > 1 ? 'S' : ''}`, W / 2, 256, 27, '#bfe3ff');
-  drawLadder(ctx, m, 576);
-  box(ctx, 520, 648, 240, 44, 'rgba(31,122,61,0.95)');
-  text(ctx, 'REMATCH · R', W / 2, 678, 27);
+  drawLadder(ctx, m, 570);
+  box(ctx, 520, 640, 240, 36, 'rgba(31,122,61,0.95)');
+  text(ctx, 'REMATCH · R', W / 2, 665, 24);
 }

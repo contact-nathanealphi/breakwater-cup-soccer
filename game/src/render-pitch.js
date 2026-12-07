@@ -75,7 +75,7 @@ function drawMarkings(ctx, m) {
 }
 
 function drawBoards(ctx) {
-  const words = ['BREAKWATER CUP', 'HARBOUR LIGHTS', 'FLOW ×4', 'PIER 9 SPORTS', 'NIGHT FERRY'];
+  const words = ['BREAKWATER CUP', 'HARBOUR LIGHTS', 'FLOW METER', 'PIER 9 SPORTS', 'NIGHT FERRY'];
   ctx.textAlign = 'center';
   words.forEach((word, i) => {
     const x = 190 + i * 225;

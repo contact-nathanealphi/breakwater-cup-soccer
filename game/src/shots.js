@@ -39,6 +39,8 @@ export function stageShot(name, seed = 1) {
     m.players.filter((p) => p.team === 0 && p !== scorer).slice(0, 2).forEach((p) => { p.pose = 'celebrate'; });
     m.ball.x = PITCH.right + 6; m.ball.y = PITCH.cy - 22; m.ball.z = 10; m.ball.owner = null; m.ball.vx = 0; m.ball.vy = 0;
     m.netBulge = 1; m.crowdJump = 1; m.phase = 'goal'; m.phaseT = 0.4;
+    const stam = { 0: [88, 76, 82, 71, 64], 1: [70, 58, 66, 41, 52] };
+    m.players.forEach((p) => { p.stamina = stam[p.team][p.idx]; });
     setBanner(m, `GOAL! FLOW ×3 — 6-PASS CHAIN · SHOT POWER +${flowBonus(6)}%`, 'MARA SLIDES IT HOME AT 89:12', 99);
     m.pills = [
       { label: '#9 MARA — SLIDE FINISH', x: scorer.x, y: scorer.y },
@@ -59,14 +61,15 @@ export function stageShot(name, seed = 1) {
     const gk = m.players.find((p) => p.team === 1 && p.role === 'GK');
     gk.x = 1125; gk.y = 430; gk.pose = 'keeper';
     const presser = m.players.find((p) => p.name === 'NIA');
-    presser.x = 960; presser.y = 430; presser.stamina = 41;
+    presser.x = 985; presser.y = 415; presser.stamina = 41;
+    const laneM = Math.max(1, Math.round(Math.hypot(1010 - presser.x, 400 - presser.y) * 105 / 1120));
     m.ball.x = 1010; m.ball.y = 400; m.ball.z = 55; m.ball.vx = 640; m.ball.vy = -40; m.ball.vz = 120; m.ball.owner = null;
     m.ball.trail = [];
     for (let i = 0; i < 12; i++) m.ball.trail.push({ x: 1010 - i * 11, y: 400 + i * 2.5, z: 55 - i * 4 });
     m.ball.shotPower = 71; m.charge = 0.71;
     setBanner(m, `SHOT RISING! FLOW ×3 — POWER +${flowBonus(6)}%`, 'BALL CLIMBING · KEEPER AT FULL STRETCH', 99);
     m.pills = [
-      { label: 'PRESS ×2 — LANE 3 m', x: presser.x, y: presser.y },
+      { label: `PRESS ×2 — LANE ${laneM} m`, x: presser.x, y: presser.y },
       { label: '#9 MARA — SHOT 71%', x: shooter.x, y: shooter.y },
     ];
     return m;
@@ -75,10 +78,10 @@ export function stageShot(name, seed = 1) {
     const m = newMatch(seed, 0);
     resetKickoff(m, 0);
     m.time = 0; m.score = [0, 0];
-    const form = { '0,1': [300, 310], '0,2': [300, 420], '0,3': [500, 330], '0,4': [608, 400], '1,1': [980, 310], '1,2': [980, 420], '1,3': [780, 330], '1,4': [672, 400] };
+    const form = { '0,1': [300, 310], '0,2': [300, 420], '0,3': [500, 330], '0,4': [598, 400], '1,1': [980, 365], '1,2': [780, 310], '1,3': [780, 420], '1,4': [682, 400] };
     m.players.forEach((p) => { const s = form[`${p.team},${p.idx}`]; if (s) { p.x = s[0]; p.y = s[1]; } });
     m.stats.shots = [0, 0]; m.possession = [0, 0];
-    setBanner(m, 'HARBOUR 2-2-1 vs BREAKWATER 1-2-2', 'CUP RUN QF → SF → FINAL · ENTER TO PLAY', 99);
+    setBanner(m, 'HARBOUR 2-1-1 vs BREAKWATER 1-2-1', 'CUP RUN QF → SF → FINAL · ENTER TO PLAY', 99);
     m.showKeycaps = true; m.showLadder = true;
     return m;
   }
@@ -90,10 +93,13 @@ export function stageShot(name, seed = 1) {
   m.stats.shots = [9, 7]; m.stats.passes = [84, 79]; m.stats.passOk = [68, 61];
   m.possession = [540, 460]; m.scorers[0] = ['MARA', 'JUN', 'MARA'];
   m.cupResults = ['3–1', '2–1', '3–2'];
+  m.banner = null; m.bannerT = 0;
+  const stamF = { 0: [84, 72, 79, 68, 61], 1: [66, 54, 63, 44, 50] };
+  m.players.forEach((p) => { p.stamina = stamF[p.team][p.idx]; });
   spread(m);
   const captain = m.players.find((p) => p.name === 'MARA');
   captain.x = PITCH.cx; captain.y = PITCH.cy + 30; captain.pose = 'celebrate';
-  m.trophy = { x: PITCH.cx, y: PITCH.cy + 6 };
+  m.trophy = { x: PITCH.cx, y: PITCH.cy + 12 };
   m.crowdJump = 1; m.confettiSeed = 7;
   m.ball.x = PITCH.cx + 90; m.ball.y = PITCH.cy + 60; m.ball.owner = null;
   return m;

@@ -75,7 +75,7 @@ function setPiece(m, ev) {
 function startShootout(m) {
   m.shootout = { round: 1, kicks: [0, 0], taken: [0, 0], nerve: 0.3 };
   m.phase = 'shootout';
-  setBanner(m, 'SHOOTOUT — NERVE DECIDES', 'SWEET SPOT NARROWS EACH ROUND · GK READ 42%', 4);
+  setBanner(m, 'SHOOTOUT — NERVE DECIDES', `SWEET SPOT NARROWS EACH ROUND · GK READ ${Math.round(roundCfg(m).gkRead * 100)}%`, 4);
 }
 
 export function stepMatch(m, dt, autopilot = false) {
@@ -84,32 +84,46 @@ export function stepMatch(m, dt, autopilot = false) {
   if (m.netBulge > 0) m.netBulge -= dt * 0.5;
   if (m.crowdJump > 0) m.crowdJump -= dt * 0.25;
   if (m.postHit) { sfx.clang(m.muted); m.postHit = false; }
-  if (m.paused) return;
+  if (!autopilot) {
+    // Meta keys run in every phase so pause can always release and rematch always fires.
+    if (wasPressed(input, 'p')) m.paused = !m.paused;
+    if (wasPressed(input, 'm')) m.muted = !m.muted;
+    if (wasPressed(input, 't')) m.twoPlayer = !m.twoPlayer;
+    if (wasPressed(input, 'v') && m.lastGoal) { m.lastGoal.playing = true; m.lastGoal.at = 0; }
+    if (wasPressed(input, 'r') && m.phase === 'fulltime') {
+      const won = m.score[0] > m.score[1];
+      return newMatch(20261207 + frame, won ? Math.min(2, m.cupRound + 1) : m.cupRound, m.twoPlayer);
+    }
+    if (wasPressed(input, 'enter') && m.phase === 'kickoff') m.phase = 'play';
+  }
+  if (m.paused) return m;
   if (m.phase === 'kickoff') {
     m.phaseT += dt;
     if (autopilot || m.phaseT > 1.2) { m.phase = 'play'; sfx.whistle(m.muted); }
-    return;
+    return m;
   }
   if (m.phase === 'goal') {
     m.phaseT += dt;
     if (m.phaseT > 2.4) {
-      if (m.golden) { endMatch(m); return; }
+      if (m.golden) { endMatch(m); return m; }
       resetKickoff(m, 1 - (m.score[0] > m.score[1] ? 0 : 1));
     }
-    return;
+    return m;
   }
   if (m.phase === 'fulltime' || m.phase === 'shootout') {
     if (m.phase === 'shootout') stepShootout(m, dt);
-    return;
+    return m;
   }
   m.time += dt;
   if (m.ball.owner) m.possession[m.ball.owner.team] += dt * 10;
-  if (m.time >= MATCH_SECONDS) {
-    if (m.score[0] === m.score[1] && !m.golden) {
-      m.golden = true; m.time = MATCH_SECONDS - 12;
+  if (m.golden) {
+    m.goldenT = (m.goldenT || 0) + dt;
+    if (m.goldenT > 12) { startShootout(m); return m; }
+  } else if (m.time >= MATCH_SECONDS) {
+    if (m.score[0] === m.score[1]) {
+      m.golden = true; m.goldenT = 0;
       setBanner(m, 'GOLDEN GOAL', 'NEXT GOAL WINS · DRAW MEANS SHOOTOUT', 3.5);
-    } else if (m.score[0] === m.score[1]) { startShootout(m); return; }
-    else { endMatch(m); return; }
+    } else { endMatch(m); return m; }
   }
   if (m.foul) {
     const f = m.foul; m.foul = null;
@@ -139,6 +153,7 @@ export function stepMatch(m, dt, autopilot = false) {
   if (ev && ev.type === 'goal') handleGoal(m, ev.team);
   else if (ev) setPiece(m, ev);
   if (frame % 240 === 0) m.ticker = tickerFor(m, m.time > 150 ? 'late' : 'idle');
+  return m;
 }
 
 function endMatch(m) {
@@ -177,20 +192,10 @@ function activePlayer(m) {
 
 function humanControl(m, dt) {
   const k = input.keys, mouse = input.mouse;
-  if (wasPressed(input, 'p')) m.paused = !m.paused;
-  if (wasPressed(input, 'm')) m.muted = !m.muted;
-  if (wasPressed(input, 't')) m.twoPlayer = !m.twoPlayer;
-  if (wasPressed(input, 'v') && m.lastGoal) { m.lastGoal.playing = true; m.lastGoal.at = 0; }
   if (wasPressed(input, 'q') || wasPressed(input, 'e')) m.active = (m.active + 1) % 4;
   if (wasPressed(input, '1')) m.cupRound = 0;
   if (wasPressed(input, '2')) m.cupRound = 1;
   if (wasPressed(input, '3')) m.cupRound = 2;
-  if (wasPressed(input, 'r') && m.phase === 'fulltime') {
-    const won = m.score[0] > m.score[1];
-    m = newMatch(20261207 + frame, won ? Math.min(2, m.cupRound + 1) : m.cupRound, m.twoPlayer);
-    return;
-  }
-  if (wasPressed(input, 'enter') && m.phase === 'kickoff') m.phase = 'play';
   const p = activePlayer(m);
   let dx = 0, dy = 0;
   if (k['w']) dy -= 1; if (k['s']) dy += 1; if (k['a']) dx -= 1; if (k['d']) dx += 1;
@@ -273,7 +278,7 @@ function render() {
   let bannerRect = null;
   if (m.banner && m.bannerT > 0) bannerRect = { x: 140, y: 148, w: 1000, h: 88 };
   if (m.showKeycaps) drawKeycaps(ctx);
-  if (m.showLadder) drawLadder(ctx, m, 584);
+  if (m.showLadder) drawLadder(ctx, m, 618);
   if (m.phase === 'fulltime') drawFulltime(ctx, m);
   if (m.pills) {
     m._pillRects = [];
@@ -291,7 +296,7 @@ function loop(now) {
   const dtReal = Math.min(0.1, (now - last) / 1000); last = now;
   if (!shotName) {
     acc += dtReal;
-    while (acc > 1 / 60) { stepMatch(m, 1 / 60, false); acc -= 1 / 60; }
+    while (acc > 1 / 60) { m = stepMatch(m, 1 / 60, false); acc -= 1 / 60; }
   }
   render();
   if (shotName) { window.__shotReady = true; return; }

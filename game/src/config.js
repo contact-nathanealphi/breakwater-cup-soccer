@@ -7,8 +7,8 @@ PITCH.right = PITCH.x + PITCH.w; PITCH.bottom = PITCH.y + PITCH.h;
 PITCH.cx = PITCH.x + PITCH.w / 2; PITCH.cy = PITCH.y + PITCH.h / 2;
 export const GOAL_H = 116, GOAL_D = 26;
 export const TEAMS = [
-  { key: 'HARBOUR', kit: '#ff5a4e', kitDark: '#c73e33', shorts: '#ffffff', names: ['RUE', 'PIOTR', 'ELIF', 'JUN', 'MARA'], shirts: [1, 3, 4, 8, 9], form: '2-2-1' },
-  { key: 'BREAKWATER', kit: '#35c4e8', kitDark: '#1d86ad', shorts: '#0b2a4a', names: ['IVO', 'OSKAR', 'LENA', 'NIA', 'TOMAS'], shirts: [1, 2, 5, 7, 10], form: '1-2-2' },
+  { key: 'HARBOUR', kit: '#ff5a4e', kitDark: '#c73e33', shorts: '#ffffff', names: ['RUE', 'PIOTR', 'ELIF', 'JUN', 'MARA'], shirts: [1, 3, 4, 8, 9], form: '2-1-1' },
+  { key: 'BREAKWATER', kit: '#35c4e8', kitDark: '#1d86ad', shorts: '#0b2a4a', names: ['IVO', 'OSKAR', 'LENA', 'NIA', 'TOMAS'], shirts: [1, 2, 5, 7, 10], form: '1-2-1' },
 ];
 export const CUP_ROUNDS = [
   { name: 'QF', oppSpeed: 190, gkRead: 0.30, pressSpeed: 180 },

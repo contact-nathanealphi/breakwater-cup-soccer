@@ -45,10 +45,10 @@ export function drawPlayer(ctx, p, active) {
   ctx.fillStyle = '#ffffff'; ctx.font = '800 16px Arial, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(String(p.num), 0, 1);
   ctx.restore();
-  // Stamina bar.
-  ctx.fillStyle = 'rgba(8,20,38,0.75)'; ctx.fillRect(x - 16, y - 40, 32, 6);
+  // Stamina bar under the feet so it reads as a ground meter, not a hat.
+  ctx.fillStyle = 'rgba(8,20,38,0.75)'; ctx.fillRect(x - 16, y + 25, 32, 6);
   ctx.fillStyle = p.stamina < 35 ? '#ff5a4e' : '#7ee787';
-  ctx.fillRect(x - 15, y - 39, 30 * (p.stamina / 100), 4);
+  ctx.fillRect(x - 15, y + 26, 30 * (p.stamina / 100), 4);
 }
 
 export function drawTrophy(ctx, x, y, scale = 1) {
