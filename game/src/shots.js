@@ -1,8 +1,9 @@
 // shots.js — deterministic screenshot scenes that play the real rules through
-// AI-vs-AI autopilot, then stage the peak instant: a late GOAL celebration, a
-// rising shot with its power bar, kickoff with keycaps and ladder, and the
-// trophy lift at full time. Every printed number comes from match state.
-import { PITCH, flowBonus } from './config.js';
+// AI-vs-AI autopilot, then stage the peak instant: a late GOAL celebration at
+// FLOW x4, a rising shot with its power bar and a 4 m press lane, kickoff
+// with keycaps and ladder, and the trophy lift at full time. Every printed
+// number comes from match state.
+import { PITCH, flowBonus, flowLevel } from './config.js';
 import { newMatch, resetKickoff, setBanner } from './match-state.js';
 import { stepMatch } from './main.js';
 
@@ -27,7 +28,7 @@ export function stageShot(name, seed = 1) {
     const m = newMatch(seed, 2);
     resetKickoff(m, 0); m.phase = 'play';
     run(m, 14);
-    m.score = [3, 2]; m.time = (89.2 / 90) * 180; m.chain = [6, 0];
+    m.score = [3, 2]; m.time = (89.2 / 90) * 180; m.chain = [9, 0];
     m.stats.shots = [9, 7]; m.possession = [520, 430];
     m.scorers[0] = ['MARA', 'JUN', 'MARA'];
     spread(m);
@@ -39,11 +40,12 @@ export function stageShot(name, seed = 1) {
     gk.x = 1145; gk.y = 470; gk.pose = 'keeper';
     m.players.filter((p) => p.team === 1 && p.role !== 'GK').slice(0, 2).forEach((p) => { p.pose = 'dejected'; });
     m.players.filter((p) => p.team === 0 && p !== scorer).slice(0, 2).forEach((p) => { p.pose = 'celebrate'; });
-    m.ball.x = PITCH.right + 6; m.ball.y = PITCH.cy - 22; m.ball.z = 10; m.ball.owner = null; m.ball.vx = 0; m.ball.vy = 0;
+    // Ball fully over the line inside the bulged net: left edge past x=1200.
+    m.ball.x = PITCH.right + 20; m.ball.y = PITCH.cy - 22; m.ball.z = 5; m.ball.owner = null; m.ball.vx = 0; m.ball.vy = 0; m.ball.trail = [];
     m.netBulge = 1; m.crowdJump = 1; m.phase = 'goal'; m.phaseT = 0.4;
-    const stam = { 0: [88, 76, 82, 71, 64], 1: [70, 58, 66, 41, 52] };
+    const stam = { 0: [88, 76, 82, 71, 64], 1: [62, 48, 55, 33, 44] };
     m.players.forEach((p) => { p.stamina = stam[p.team][p.idx]; });
-    setBanner(m, `GOAL! FLOW ×3 — 6-PASS CHAIN · SHOT POWER +${flowBonus(6)}%`, 'MARA SLIDES IT HOME AT 89:12', 99);
+    setBanner(m, `GOAL! FLOW ×${flowLevel(9)} — 9-PASS CHAIN · SHOT POWER +${flowBonus(9)}%`, 'MARA SLIDES IT HOME AT 89:12', 99);
     m.pills = [
       { label: '#9 MARA — SLIDE FINISH', x: scorer.x, y: scorer.y },
       { label: '#1 GK IVO — BEATEN', x: gk.x, y: gk.y },
@@ -61,17 +63,20 @@ export function stageShot(name, seed = 1) {
     const gk0r = m.players.find((p) => p.team === 0 && p.role === 'GK');
     gk0r.x = PITCH.x + 34; gk0r.y = PITCH.cy; gk0r.pose = 'run';
     const shooter = m.players.find((p) => p.name === 'MARA');
-    shooter.x = 880; shooter.y = 430; shooter.pose = 'slide'; shooter.face = 1; shooter.stamina = 68;
+    shooter.x = 880; shooter.y = 430; shooter.pose = 'slide'; shooter.face = 1;
     const gk = m.players.find((p) => p.team === 1 && p.role === 'GK');
     gk.x = 1125; gk.y = 430; gk.pose = 'keeper';
+    // Presser staged 22px clear of the ball's drawn bottom edge, lane 4 m.
     const presser = m.players.find((p) => p.name === 'NIA');
-    presser.x = 985; presser.y = 415; presser.stamina = 41;
+    presser.x = 982; presser.y = 438;
     const laneM = Math.max(1, Math.round(Math.hypot(1010 - presser.x, 400 - presser.y) * 105 / 1120));
-    m.ball.x = 1010; m.ball.y = 400; m.ball.z = 55; m.ball.vx = 640; m.ball.vy = -40; m.ball.vz = 120; m.ball.owner = null;
+    m.ball.x = 1010; m.ball.y = 400; m.ball.z = 62; m.ball.vx = 640; m.ball.vy = -40; m.ball.vz = 140; m.ball.owner = null;
     m.ball.trail = [];
-    for (let i = 0; i < 12; i++) m.ball.trail.push({ x: 1010 - i * 11, y: 400 + i * 2.5, z: 55 - i * 4 });
+    for (let i = 0; i < 9; i++) m.ball.trail.push({ x: 1010 - i * 12, y: 400 - i * 1.2, z: 62 - i * 5 });
     m.ball.shotPower = 71; m.charge = 0.71;
-    setBanner(m, `SHOT RISING! FLOW ×3 — POWER +${flowBonus(6)}%`, 'BALL CLIMBING · KEEPER AT FULL STRETCH', 99);
+    const stam = { 0: [90, 84, 88, 76, 68], 1: [66, 52, 58, 38, 47] };
+    m.players.forEach((p) => { p.stamina = stam[p.team][p.idx]; });
+    setBanner(m, `SHOT RISING! FLOW ×${flowLevel(6)} — POWER +${flowBonus(6)}%`, 'BALL CLIMBING · KEEPER AT FULL STRETCH', 99);
     m.pills = [
       { label: `PRESS ×2 — LANE ${laneM} m`, x: presser.x, y: presser.y },
       { label: '#9 MARA — SHOT 71%', x: shooter.x, y: shooter.y },
@@ -102,9 +107,11 @@ export function stageShot(name, seed = 1) {
   m.players.forEach((p) => { p.stamina = stamF[p.team][p.idx]; });
   spread(m);
   const captain = m.players.find((p) => p.name === 'MARA');
-  captain.x = PITCH.cx; captain.y = PITCH.cy + 30; captain.pose = 'celebrate';
-  m.trophy = { x: PITCH.cx, y: PITCH.cy + 12 };
+  captain.x = PITCH.cx; captain.y = PITCH.cy + 38; captain.pose = 'celebrate';
+  // Trophy raised so its base clears the captain's head and raised arms and
+  // its rim clears the full-time panel above.
+  m.trophy = { x: PITCH.cx, y: PITCH.cy + 4 };
   m.crowdJump = 1; m.confettiSeed = 7;
-  m.ball.x = PITCH.cx + 90; m.ball.y = PITCH.cy + 60; m.ball.owner = null;
+  m.ball.x = PITCH.cx + 90; m.ball.y = PITCH.cy + 60; m.ball.z = 0; m.ball.owner = null; m.ball.trail = [];
   return m;
 }

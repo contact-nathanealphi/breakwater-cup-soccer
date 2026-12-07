@@ -161,8 +161,8 @@ function endMatch(m) {
   const winner = m.score[0] > m.score[1] ? 0 : 1;
   m.cupResults[m.cupRound] = `${m.score[0]}–${m.score[1]}`;
   if (winner === 0) {
-    m.trophy = { x: PITCH.cx, y: PITCH.cy + 6 };
-    const cap = nearestToBall(m, 0); cap.x = PITCH.cx; cap.y = PITCH.cy + 30; cap.pose = 'celebrate';
+    m.trophy = { x: PITCH.cx, y: PITCH.cy + 4 };
+    const cap = nearestToBall(m, 0); cap.x = PITCH.cx; cap.y = PITCH.cy + 38; cap.pose = 'celebrate';
     m.crowdJump = 1;
   }
   sfx.whistle(m.muted);
@@ -250,6 +250,7 @@ function drawConfetti(ctx, m, t) {
   const n = m.phase === 'fulltime' ? 115 : 125;
   for (let i = 0; i < n; i++) {
     const x = rng() * W, y = (rng() * H + t * 40 * (0.5 + rng())) % H;
+    if (y > 86 && y < 132) continue; // keep the ad-board band clear of confetti
     ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
     ctx.save(); ctx.translate(x, y); ctx.rotate(rng() * 3 + t);
     ctx.fillRect(-5, -3, 10, 6); ctx.restore();

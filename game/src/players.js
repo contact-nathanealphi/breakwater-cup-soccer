@@ -35,11 +35,11 @@ export function regenStamina(p, dt, busy) {
 export function tryTackle(m, p) {
   const b = m.ball;
   if (p.tackleCd > 0 || !b.owner || b.owner.team === p.team) return false;
-  p.tackleCd = 1.1;
+  p.tackleCd = 1.4;
   const d = Math.hypot(b.x - p.x, b.y - p.y);
   if (d > 46) return false;
   const owner = b.owner;
-  const winChance = 0.55 + (p.stamina - owner.stamina) / 400;
+  const winChance = 0.5 + (p.stamina - owner.stamina) / 400;
   if (m.rng() < winChance) {
     owner.hasBall = false; b.owner = p; p.hasBall = true;
     m.chain[owner.team] = 0; m.stats.tackles[p.team]++;

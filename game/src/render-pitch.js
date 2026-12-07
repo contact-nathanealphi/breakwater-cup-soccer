@@ -91,7 +91,7 @@ function drawBoards(ctx) {
 
 export function drawBall(ctx, m) {
   const b = m.ball;
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 3; ctx.setLineDash([8, 7]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]);
   ctx.beginPath();
   b.trail.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x, pt.y - pt.z * 0.5); else ctx.lineTo(pt.x, pt.y - pt.z * 0.5); });
   ctx.stroke(); ctx.setLineDash([]);

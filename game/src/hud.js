@@ -1,7 +1,8 @@
 // hud.js — everything the judge reads: giant scorebug and clock, possession and
 // shots, the numbered FLOW meter, team stamina, mechanic banner with real
-// numbers, entity pills solved clear of players and banner, cup ladder boxes,
-// control keycaps, full-time statistics and the footer count line.
+// numbers, entity pills solved at least 22px clear of every player's drawn
+// edge, cup ladder boxes, control keycaps, full-time statistics and the
+// footer count line.
 import { W, H, PITCH, TEAMS, CUP_ROUNDS, FOOTER_TEXT, flowLevel, flowBonus } from './config.js';
 import { clockText, roundCfg } from './match-state.js';
 import { clamp } from './rng.js';
@@ -51,8 +52,10 @@ export function drawHud(ctx, m, shotMode) {
     box(ctx, 452, 596, 376, 62);
     text(ctx, `SHOT POWER ${Math.round(m.charge * 100)}%`, 640, 636, 30, '#fff');
     ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(472, 646, 336, 12);
-    ctx.fillStyle = '#7ee787'; ctx.fillRect(472 + 336 * 0.65, 646, 336 * 0.2, 12);
     ctx.fillStyle = '#ff5a4e'; ctx.fillRect(472, 646, 336 * m.charge, 12);
+    // Sweet-spot zone outlined over the fill so the target band stays readable.
+    ctx.strokeStyle = '#7ee787'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(472 + 336 * 0.65, 644, 336 * 0.2, 16);
   }
   // Team stamina.
   const st = [0, 1].map((t) => Math.round(m.players.filter((p) => p.team === t).reduce((a, p) => a + p.stamina, 0) / 5));
@@ -79,39 +82,56 @@ export function drawBanner(ctx, line, sub = '') {
   return { x, y: 148, w, h: sub ? 88 : 64 };
 }
 
+// A drawn player spans about 28px from centre to edge (head, boots, stamina
+// bar), so the solver keeps pill rectangles 50px from every player centre:
+// at least 22px of clear pitch between pill edge and player edge. When no
+// candidate is fully clear it keeps the candidate with the largest minimum
+// clearance instead of dropping the pill onto the first overlap.
 export function layoutPill(ctx, m, label, px, py, bannerRect) {
   const size = 26;
   const w = fitWidth(ctx, label, size) + 36, h = 40;
-  const offsets = [[0, -88], [0, 66], [-220, -88], [220, -88], [-220, 66], [220, 66], [0, -140], [0, 118], [-340, -20], [340, -20]];
+  const offsets = [[0, -96], [0, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [0, -150], [0, 126], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 176]];
   const rectDist = (x, y, px2, py2) => {
     const dx = Math.max(x - px2, 0, px2 - (x + w));
     const dy = Math.max(y - py2, 0, py2 - (y + h));
     return Math.hypot(dx, dy);
   };
-  let chosen = null;
-  for (const [ox, oy] of offsets) {
-    const x = clamp(px + ox - w / 2, 24, W - w - 24), y = clamp(py + oy, 96, H - 130);
-    let clear = true;
-    for (const p of m.players) {
-      if (rectDist(x, y, p.x, p.y) < 16) { clear = false; break; }
-    }
-    if (clear && rectDist(x, y, m.ball.x, m.ball.y - m.ball.z * 0.55) < 34) clear = false;
-    if (clear && bannerRect && x < bannerRect.x + bannerRect.w && x + w > bannerRect.x && y < bannerRect.y + bannerRect.h + 14 && y + h > bannerRect.y - 14) clear = false;
-    if (clear && m._pillRects) {
+  const clearanceOf = (x, y) => {
+    let min = Infinity;
+    for (const p of m.players) min = Math.min(min, rectDist(x, y, p.x, p.y));
+    min = Math.min(min, rectDist(x, y, m.ball.x, m.ball.y - m.ball.z * 0.55) - 4);
+    if (bannerRect && x < bannerRect.x + bannerRect.w && x + w > bannerRect.x && y < bannerRect.y + bannerRect.h + 14 && y + h > bannerRect.y - 14) min = Math.min(min, 0);
+    if (m._pillRects) {
       for (const r of m._pillRects) {
-        if (x < r.x + r.w + 12 && x + w > r.x - 12 && y < r.y + r.h + 12 && y + h > r.y - 12) { clear = false; break; }
+        const dx = Math.max(x - (r.x + r.w), 0, r.x - (x + w));
+        const dy = Math.max(y - (r.y + r.h), 0, r.y - (y + h));
+        min = Math.min(min, Math.hypot(dx, dy) + 38);
       }
     }
-    if (clear) { chosen = { x, y }; break; }
+    return min;
+  };
+  let chosen = null, bestScore = -Infinity;
+  for (const [ox, oy] of offsets) {
+    const x = clamp(px + ox - w / 2, 24, W - w - 24), y = clamp(py + oy, 96, H - 130);
+    const score = clearanceOf(x, y);
+    if (score >= 50) { chosen = { x, y }; break; }
+    if (score > bestScore) { bestScore = score; chosen = { x, y }; }
   }
-  if (!chosen) chosen = { x: clamp(px - w / 2, 24, W - w - 24), y: clamp(py - 70, 96, H - 130) };
   (m._pillRects = m._pillRects || []).push({ x: chosen.x, y: chosen.y, w, h });
-  return { x: chosen.x, y: chosen.y, w, h, label, px, py };
+  return { x: chosen.x, y: chosen.y, w, h, label, px, py, clearance: Math.round(clearanceOf(chosen.x, chosen.y)) };
 }
 
+// Short dashed leader from the pill edge nearest the player to the player's
+// edge; skipped when the pill already sits next to its player, so no stray
+// line crosses the scene.
 export function drawPillLine(ctx, pill) {
-  ctx.strokeStyle = 'rgba(255,209,102,0.8)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(pill.x + pill.w / 2, pill.y + pill.h); ctx.lineTo(pill.px, pill.py - 26); ctx.stroke();
+  const cx = clamp(pill.px, pill.x, pill.x + pill.w);
+  const cy = clamp(pill.py, pill.y, pill.y + pill.h);
+  const d = Math.hypot(pill.px - cx, pill.py - cy);
+  if (d < 86) return;
+  const ex = pill.px + ((cx - pill.px) / d) * 30, ey = pill.py + ((cy - pill.py) / d) * 30;
+  ctx.strokeStyle = 'rgba(255,209,102,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
 }
 
 export function drawPillBox(ctx, pill) {
@@ -142,7 +162,8 @@ export function drawKeycaps(ctx) {
   });
   box(ctx, 240, 546, 800, 36, 'rgba(6,18,36,0.88)');
   text(ctx, 'T = 2P ON/OFF · 2P: ARROWS + , PASS · . SHOT · / THROUGH', W / 2, 571, 23, '#bfe3ff');
-  text(ctx, 'P PAUSE · M MUTE · R REMATCH · V REPLAY', W / 2, 606, 20, '#ffffff');
+  box(ctx, 330, 586, 620, 28, 'rgba(6,18,36,0.88)');
+  text(ctx, 'P PAUSE · M MUTE · R REMATCH · V REPLAY', W / 2, 607, 20, '#ffffff');
 }
 
 export function drawFulltime(ctx, m) {

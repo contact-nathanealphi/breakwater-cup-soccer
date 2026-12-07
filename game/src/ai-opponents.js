@@ -10,12 +10,17 @@ export function aiOpponent(m, p, dt, cfg) {
   if (p.role === 'GK') return;
   const b = m.ball;
   if (b.owner === p) { aiWithBall(m, p, dt); return; }
+  // Named receiver meets the pass instead of waiting at the anchor.
+  if (!b.owner && b.passTarget === p) { movePlayer(p, b.x, b.y, 230, dt, true); return; }
   const mates = m.players.filter((q) => q.team === p.team && q.role !== 'GK').sort((x, y) => dist(x, b) - dist(y, b));
   const rank = mates.indexOf(p);
   const weHave = b.owner && b.owner.team === p.team;
   if (weHave) {
+    // The lone BREAKWATER defender holds the back line; midfield and the
+    // forward push up to support the carrier.
     const a = anchorFor(m, p);
-    movePlayer(p, a.x + (p.team === 0 ? 110 : -110), a.y, cfg.oppSpeed * 0.92, dt, p.role === 'FW');
+    const push = p.role === 'DF' ? 0 : (p.team === 0 ? 110 : -110);
+    movePlayer(p, a.x + push, a.y, cfg.oppSpeed * 0.92, dt, p.role === 'FW');
     return;
   }
   if (rank === 0) {

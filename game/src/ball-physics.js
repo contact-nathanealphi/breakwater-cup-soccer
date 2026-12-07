@@ -14,9 +14,14 @@ export function kickBall(m, p, angle, power, lift = 0) {
 
 export function passTo(m, from, to, through = false) {
   const b = m.ball;
-  const lead = through ? 0.85 : 0.45;
-  const tx = to.x + to.vx * lead + (through ? (to.team === 0 ? 130 : -130) : 0);
-  const ty = to.y + to.vy * lead;
+  // Lead the receiver by a capped distance so a sprinting mate is met, not
+  // overshot: at most 55px of lead on a normal pass, 110px on a through ball.
+  const leadT = through ? 0.5 : 0.22;
+  let lx = to.vx * leadT, ly = to.vy * leadT;
+  const ld = Math.hypot(lx, ly), cap = through ? 110 : 55;
+  if (ld > cap) { lx *= cap / ld; ly *= cap / ld; }
+  const tx = to.x + lx + (through ? (to.team === 0 ? 130 : -130) : 0);
+  const ty = to.y + ly;
   const d = Math.hypot(tx - b.x, ty - b.y);
   const power = clamp(d * 2.6, 260, 720);
   kickBall(m, from, Math.atan2(ty - b.y, tx - b.x), power, 0);
@@ -83,7 +88,10 @@ export function stepBall(m, dt) {
     const d = Math.hypot(b.x - p.x, b.y - p.y);
     if (d < bd) { bd = d; best = p; }
   }
-  if (best && bd < 30 && b.z < 46) {
+  // First-touch control: the named receiver gathers from 38px, everyone else
+  // needs a body-block at 22px, so passes reach their target through traffic.
+  const captureR = best && b.passTarget === best ? 38 : 22;
+  if (best && bd < captureR && b.z < 46) {
     if (b.shotBy && best.role === 'GK') {
       // Shots are settled by the keeper's single read roll, never auto-caught.
     } else if (b.shotBy && bd >= 20) {

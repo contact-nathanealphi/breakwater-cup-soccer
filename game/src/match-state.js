@@ -22,8 +22,8 @@ export function formationSpots(team) {
     { x: gx, y: PITCH.cy, role: 'GK' },
     { x: PITCH.cx - dir * 300, y: PITCH.cy - 120, role: 'DF' },
     { x: PITCH.cx - dir * 300, y: PITCH.cy + 120, role: 'DF' },
-    { x: PITCH.cx - dir * 90, y: PITCH.cy - 60, role: 'MF' },
-    { x: PITCH.cx - dir * 40, y: PITCH.cy + 70, role: 'FW' },
+    { x: PITCH.cx - dir * 50, y: PITCH.cy - 60, role: 'MF' },
+    { x: PITCH.cx - dir * 20, y: PITCH.cy + 70, role: 'FW' },
   ];
 }
 
