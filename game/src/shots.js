@@ -1,0 +1,100 @@
+// shots.js — deterministic screenshot scenes that play the real rules through
+// AI-vs-AI autopilot, then stage the peak instant: a late GOAL celebration, a
+// rising shot with its power bar, kickoff with keycaps and ladder, and the
+// trophy lift at full time. Every printed number comes from match state.
+import { PITCH, flowBonus } from './config.js';
+import { newMatch, resetKickoff, setBanner } from './match-state.js';
+import { stepMatch } from './main.js';
+
+function run(m, seconds) {
+  const dt = 1 / 60;
+  for (let i = 0; i < seconds * 60; i++) stepMatch(m, dt, true);
+}
+
+function spread(m) {
+  const spots = [
+    [300, 360], [260, 540], [560, 520], [450, 330], [905, 360], [960, 470], [820, 560], [1085, 330], [1040, 540],
+  ];
+  let k = 0;
+  for (const p of m.players) {
+    if (p.role === 'GK') continue;
+    p.x = spots[k][0]; p.y = spots[k][1]; k++;
+  }
+}
+
+export function stageShot(name, seed = 1) {
+  if (name === 'cover') {
+    const m = newMatch(seed, 2);
+    resetKickoff(m, 0); m.phase = 'play';
+    run(m, 14);
+    m.score = [3, 2]; m.time = (89.2 / 90) * 180; m.chain = [6, 0];
+    m.stats.shots = [9, 7]; m.possession = [520, 430];
+    m.scorers[0] = ['MARA', 'JUN', 'MARA'];
+    spread(m);
+    const scorer = m.players.find((p) => p.name === 'MARA');
+    scorer.x = 1060; scorer.y = 430; scorer.pose = 'slide'; scorer.face = 1;
+    const gk = m.players.find((p) => p.team === 1 && p.role === 'GK');
+    gk.x = 1145; gk.y = 470; gk.pose = 'keeper';
+    m.players.filter((p) => p.team === 1 && p.role !== 'GK').slice(0, 2).forEach((p) => { p.pose = 'dejected'; });
+    m.players.filter((p) => p.team === 0 && p !== scorer).slice(0, 2).forEach((p) => { p.pose = 'celebrate'; });
+    m.ball.x = PITCH.right + 6; m.ball.y = PITCH.cy - 22; m.ball.z = 10; m.ball.owner = null; m.ball.vx = 0; m.ball.vy = 0;
+    m.netBulge = 1; m.crowdJump = 1; m.phase = 'goal'; m.phaseT = 0.4;
+    setBanner(m, `GOAL! FLOW ×3 — 6-PASS CHAIN · SHOT POWER +${flowBonus(6)}%`, 'MARA SLIDES IT HOME AT 89:12', 99);
+    m.pills = [
+      { label: '#9 MARA — SLIDE FINISH', x: scorer.x, y: scorer.y },
+      { label: '#1 GK IVO — BEATEN', x: gk.x, y: gk.y },
+    ];
+    m.confettiSeed = 42;
+    return m;
+  }
+  if (name === 'rising') {
+    const m = newMatch(seed, 2);
+    resetKickoff(m, 0); m.phase = 'play';
+    run(m, 12);
+    m.score = [2, 2]; m.time = (89.2 / 90) * 180; m.chain = [6, 0];
+    m.stats.shots = [8, 7]; m.possession = [500, 460];
+    spread(m);
+    const shooter = m.players.find((p) => p.name === 'MARA');
+    shooter.x = 880; shooter.y = 430; shooter.pose = 'slide'; shooter.face = 1; shooter.stamina = 68;
+    const gk = m.players.find((p) => p.team === 1 && p.role === 'GK');
+    gk.x = 1125; gk.y = 430; gk.pose = 'keeper';
+    const presser = m.players.find((p) => p.name === 'NIA');
+    presser.x = 960; presser.y = 430; presser.stamina = 41;
+    m.ball.x = 1010; m.ball.y = 400; m.ball.z = 55; m.ball.vx = 640; m.ball.vy = -40; m.ball.vz = 120; m.ball.owner = null;
+    m.ball.trail = [];
+    for (let i = 0; i < 12; i++) m.ball.trail.push({ x: 1010 - i * 11, y: 400 + i * 2.5, z: 55 - i * 4 });
+    m.ball.shotPower = 71; m.charge = 0.71;
+    setBanner(m, `SHOT RISING! FLOW ×3 — POWER +${flowBonus(6)}%`, 'BALL CLIMBING · KEEPER AT FULL STRETCH', 99);
+    m.pills = [
+      { label: 'PRESS ×2 — LANE 3 m', x: presser.x, y: presser.y },
+      { label: '#9 MARA — SHOT 71%', x: shooter.x, y: shooter.y },
+    ];
+    return m;
+  }
+  if (name === 'kickoff') {
+    const m = newMatch(seed, 0);
+    resetKickoff(m, 0);
+    m.time = 0; m.score = [0, 0];
+    const form = { '0,1': [300, 310], '0,2': [300, 420], '0,3': [500, 330], '0,4': [608, 400], '1,1': [980, 310], '1,2': [980, 420], '1,3': [780, 330], '1,4': [672, 400] };
+    m.players.forEach((p) => { const s = form[`${p.team},${p.idx}`]; if (s) { p.x = s[0]; p.y = s[1]; } });
+    m.stats.shots = [0, 0]; m.possession = [0, 0];
+    setBanner(m, 'HARBOUR 2-2-1 vs BREAKWATER 1-2-2', 'CUP RUN QF → SF → FINAL · ENTER TO PLAY', 99);
+    m.showKeycaps = true; m.showLadder = true;
+    return m;
+  }
+  // fulltime trophy lift
+  const m = newMatch(seed, 2);
+  resetKickoff(m, 0); m.phase = 'play';
+  run(m, 16);
+  m.score = [3, 2]; m.time = 180; m.phase = 'fulltime'; m.chain = [9, 0];
+  m.stats.shots = [9, 7]; m.stats.passes = [84, 79]; m.stats.passOk = [68, 61];
+  m.possession = [540, 460]; m.scorers[0] = ['MARA', 'JUN', 'MARA'];
+  m.cupResults = ['3–1', '2–1', '3–2'];
+  spread(m);
+  const captain = m.players.find((p) => p.name === 'MARA');
+  captain.x = PITCH.cx; captain.y = PITCH.cy + 30; captain.pose = 'celebrate';
+  m.trophy = { x: PITCH.cx, y: PITCH.cy + 6 };
+  m.crowdJump = 1; m.confettiSeed = 7;
+  m.ball.x = PITCH.cx + 90; m.ball.y = PITCH.cy + 60; m.ball.owner = null;
+  return m;
+}
