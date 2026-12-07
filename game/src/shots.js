@@ -31,6 +31,8 @@ export function stageShot(name, seed = 1) {
     m.stats.shots = [9, 7]; m.possession = [520, 430];
     m.scorers[0] = ['MARA', 'JUN', 'MARA'];
     spread(m);
+    const gk0 = m.players.find((p) => p.team === 0 && p.role === 'GK');
+    gk0.x = PITCH.x + 34; gk0.y = PITCH.cy; gk0.pose = 'celebrate';
     const scorer = m.players.find((p) => p.name === 'MARA');
     scorer.x = 1060; scorer.y = 430; scorer.pose = 'slide'; scorer.face = 1;
     const gk = m.players.find((p) => p.team === 1 && p.role === 'GK');
@@ -56,6 +58,8 @@ export function stageShot(name, seed = 1) {
     m.score = [2, 2]; m.time = (89.2 / 90) * 180; m.chain = [6, 0];
     m.stats.shots = [8, 7]; m.possession = [500, 460];
     spread(m);
+    const gk0r = m.players.find((p) => p.team === 0 && p.role === 'GK');
+    gk0r.x = PITCH.x + 34; gk0r.y = PITCH.cy; gk0r.pose = 'run';
     const shooter = m.players.find((p) => p.name === 'MARA');
     shooter.x = 880; shooter.y = 430; shooter.pose = 'slide'; shooter.face = 1; shooter.stamina = 68;
     const gk = m.players.find((p) => p.team === 1 && p.role === 'GK');
