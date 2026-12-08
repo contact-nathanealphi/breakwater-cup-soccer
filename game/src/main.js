@@ -161,7 +161,7 @@ function endMatch(m) {
   const winner = m.score[0] > m.score[1] ? 0 : 1;
   m.cupResults[m.cupRound] = `${m.score[0]}–${m.score[1]}`;
   if (winner === 0) {
-    m.trophy = { x: PITCH.cx, y: PITCH.cy + 4 };
+    m.trophy = { x: PITCH.cx, y: PITCH.cy + 18 };
     const cap = nearestToBall(m, 0); cap.x = PITCH.cx; cap.y = PITCH.cy + 38; cap.pose = 'celebrate';
     m.crowdJump = 1;
   }
@@ -270,6 +270,16 @@ function render() {
       m.lastGoal.frames.forEach((fr, i) => { if (i === 0) ctx.moveTo(fr.bx, fr.by); else ctx.lineTo(fr.bx, fr.by); });
       ctx.stroke(); ctx.setLineDash([]);
     }
+  }
+  if (m.pressLane) {
+    // Dashed press lanes from each presser to the ball's ground shadow, so
+    // the PRESS x2 pill points at two visible closing lines.
+    ctx.strokeStyle = 'rgba(255,209,102,0.85)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+    for (const pl of m.pressLane) {
+      ctx.beginPath(); ctx.moveTo(pl.x, pl.y - 6);
+      ctx.lineTo(m.ball.x, m.ball.y + 14 + m.ball.z * 0.2); ctx.stroke();
+    }
+    ctx.setLineDash([]);
   }
   for (const p of sorted) drawPlayer(ctx, p, !shotName && p === activePlayer(m));
   drawBall(ctx, m);

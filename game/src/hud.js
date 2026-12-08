@@ -50,9 +50,11 @@ export function drawHud(ctx, m, shotMode) {
   ctx.fillStyle = '#ffd166'; ctx.fillRect(424, H - 38, 432 * (fl / 4), 10);
   if (m.charge) {
     box(ctx, 452, 596, 376, 62);
-    text(ctx, `SHOT POWER ${Math.round(m.charge * 100)}%`, 640, 636, 30, '#fff');
+    text(ctx, `SHOT POWER ${Math.round(m.charge * 100)}%`, 640, 637, 33, '#fff');
     ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(472, 646, 336, 12);
     ctx.fillStyle = '#ff5a4e'; ctx.fillRect(472, 646, 336 * m.charge, 12);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (const fx of [0, 0.25, 0.5, 0.75, 1]) ctx.fillRect(472 + 336 * fx - 1, 643, 2, 18);
     // Sweet-spot zone outlined over the fill so the target band stays readable.
     ctx.strokeStyle = '#7ee787'; ctx.lineWidth = 2.5;
     ctx.strokeRect(472 + 336 * 0.65, 644, 336 * 0.2, 16);
@@ -79,7 +81,7 @@ export function drawBanner(ctx, line, sub = '') {
   const x = (W - w) / 2;
   box(ctx, x, 148, w, sub ? 88 : 64, 'rgba(120,20,16,0.92)');
   text(ctx, line, W / 2, 192, size, '#ffffff');
-  if (sub) text(ctx, sub, W / 2, 226, 28, '#ffd166');
+  if (sub) text(ctx, sub, W / 2, 227, 30, '#ffd166');
   return { x, y: 148, w, h: sub ? 88 : 64 };
 }
 
@@ -93,7 +95,7 @@ export function layoutPill(ctx, m, label, px, py, bannerRect) {
   const w = fitWidth(ctx, label, size) + 44, h = 56;
   // Fine offset grid (v3.3): intermediate steps let a pill settle beside its
   // player in a crowded goalmouth instead of drifting to the emptiest corner.
-  const offsets = [[0, -96], [0, 74], [-140, -96], [140, -96], [-140, 74], [140, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [-140, -24], [140, -24], [0, -120], [0, 100], [-140, 126], [140, 126], [0, -150], [0, 126], [-280, -24], [280, -24], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 150], [0, 176], [0, 110], [0, 140], [-90, 110], [90, 110], [-140, 110], [140, 110], [-230, 140], [230, 140], [-280, 126], [280, 126], [-200, -120], [200, -120], [0, 140], [0, -254], [-460, -96], [460, -96], [-460, 74], [460, 74], [70, 90], [-70, 90], [200, 40], [-200, 40], [60, 140], [-60, 140], [120, 40], [-120, 40], [90, -60], [-90, -60]];
+  const offsets = [[0, -96], [0, 74], [-140, -96], [140, -96], [-140, 74], [140, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [-140, -24], [140, -24], [0, -120], [0, 100], [-140, 126], [140, 126], [0, -150], [0, 126], [-280, -24], [280, -24], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 150], [0, 176], [0, 110], [0, 140], [-90, 110], [90, 110], [-140, 110], [140, 110], [-230, 140], [230, 140], [-280, 126], [280, 126], [-200, -120], [200, -120], [0, 140], [0, -254], [-460, -96], [460, -96], [-460, 74], [460, 74], [70, 90], [-70, 90], [200, 40], [-200, 40], [60, 140], [-60, 140], [120, 40], [-120, 40], [90, -60], [-90, -60], [90, 60], [-90, 60], [160, 60], [-160, 60], [40, 90], [-40, 90], [110, 96], [-110, 96]];
   const rectDist = (x, y, px2, py2) => {
     const dx = Math.max(x - px2, 0, px2 - (x + w));
     const dy = Math.max(y - py2, 0, py2 - (y + h));
@@ -102,7 +104,8 @@ export function layoutPill(ctx, m, label, px, py, bannerRect) {
   const overlaps = (x, y, r, pad) => x < r.x + r.w + pad && x + w > r.x - pad && y < r.y + r.h + pad && y + h > r.y - pad;
   const clearanceOf = (x, y) => {
     let min = Infinity;
-    for (const p of m.players) min = Math.min(min, rectDist(x, y, p.x, p.y));
+    // Slide/keeper poses draw wider than a runner, so they claim extra room.
+    for (const p of m.players) min = Math.min(min, rectDist(x, y, p.x, p.y) - ((p.pose === 'slide' || p.pose === 'keeper') ? 10 : 0));
     min = Math.min(min, rectDist(x, y, m.ball.x, m.ball.y - m.ball.z * 0.55) - 4);
     if (bannerRect && overlaps(x, y, bannerRect, 14)) min = Math.min(min, 0);
     // The shot-power box is drawn by the HUD before pills; never cover it.
@@ -123,7 +126,9 @@ export function layoutPill(ctx, m, label, px, py, bannerRect) {
     // from the labelled player costs, so labels stay beside their player
     // instead of drifting to the emptiest corner of the pitch.
     const dist = Math.hypot(x + w / 2 - px, y + h / 2 - py);
-    const score = Math.min(clear, 35) - dist * 0.12;
+    // Clearance under the 22px floor is penalised hard: a pill may sit far
+    // from its player, but it may never cover a drawn body.
+    const score = Math.min(clear, 28) - dist * 0.15 - (clear < 22 ? (22 - clear) * 2.5 : 0);
     if (score > bestScore) { bestScore = score; chosen = { x, y }; }
   }
   if (!chosen) chosen = { x: clamp(px - w / 2, 24, W - w - 24), y: clamp(py + 74, 96, H - 130) };

@@ -43,7 +43,11 @@ export function stageShot(name, seed = 1) {
     // v3.3 staging: the goalmouth cluster sits higher and the trailing
     // defender wider, freeing the band below the goal so both entity pills
     // can stack beside their players instead of one drifting mid-pitch.
-    const cluster = { '0,1': [975, 440], '0,2': [1090, 372], '1,1': [1115, 395], '1,2': [1000, 382] };
+    // v3.5: goalmouth cluster spread wider so #10/#4/#2 read as separate
+    // players instead of one stacked column, freeing the pill band below.
+    const cluster = { '0,1': [962, 448], '0,2': [1112, 352], '1,1': [1122, 412], '1,2': [992, 372] };
+    const tomas = m.players.find((p) => p.name === 'TOMAS');
+    tomas.x = 1028; tomas.y = 312;
     const trailer = m.players.find((p) => p.team === 1 && p.idx === 3);
     trailer.x = 760; trailer.y = 580;
     m.players.forEach((p) => { const s = cluster[`${p.team},${p.idx}`]; if (s) { p.x = s[0]; p.y = s[1]; } });
@@ -84,14 +88,31 @@ export function stageShot(name, seed = 1) {
     const shooter = m.players.find((p) => p.name === 'MARA');
     shooter.x = 880; shooter.y = 430; shooter.pose = 'slide'; shooter.face = 1;
     const gk = m.players.find((p) => p.team === 1 && p.role === 'GK');
-    gk.x = 1125; gk.y = 430; gk.pose = 'keeper';
+    gk.x = 1132; gk.y = 406; gk.pose = 'keeper';
+    // v3.5 staging: the whole attack converges on the shot instead of
+    // standing scattered — JUN trails the play, ELIF offers the far-side
+    // run, LENA closes as the second presser so PRESS x2 shows two bodies.
+    const junR = m.players.find((p) => p.name === 'JUN');
+    junR.x = 706; junR.y = 474; junR.pose = 'run'; junR.face = 1;
+    const elifR = m.players.find((p) => p.name === 'ELIF');
+    elifR.x = 516; elifR.y = 424; elifR.pose = 'run'; elifR.face = 1;
+    const lenaR = m.players.find((p) => p.name === 'LENA');
+    lenaR.x = 948; lenaR.y = 502; lenaR.pose = 'run'; lenaR.face = -1;
+    const tomasR = m.players.find((p) => p.name === 'TOMAS');
+    tomasR.x = 1062; tomasR.y = 314;
     // Presser staged 22px clear of the ball's drawn bottom edge, lane 4 m.
     const presser = m.players.find((p) => p.name === 'NIA');
     presser.x = 982; presser.y = 438;
     const laneM = Math.max(1, Math.round(Math.hypot(1010 - presser.x, 400 - presser.y) * 105 / 1120));
-    m.ball.x = 1010; m.ball.y = 400; m.ball.z = 62; m.ball.vx = 640; m.ball.vy = -40; m.ball.vz = 140; m.ball.owner = null;
+    m.pressLane = [{ x: presser.x, y: presser.y }, { x: lenaR.x, y: lenaR.y }];
+    m.ball.x = 1010; m.ball.y = 400; m.ball.z = 74; m.ball.vx = 640; m.ball.vy = -40; m.ball.vz = 140; m.ball.owner = null;
+    // Straight screen-space trail from the shooter's boot to the climbing
+    // ball (linear in x/y/z, so the dotted line never bends).
     m.ball.trail = [];
-    for (let i = 0; i < 9; i++) m.ball.trail.push({ x: 1010 - i * 12, y: 400 - i * 1.2, z: 62 - i * 5 });
+    for (let i = 0; i <= 13; i++) {
+      const f = i / 13;
+      m.ball.trail.push({ x: 896 + (1010 - 896) * f, y: 428 + (400 - 428) * f, z: 10 + (74 - 10) * f });
+    }
     m.ball.shotPower = 71; m.charge = 0.71;
     const stam = { 0: [90, 84, 88, 76, 68], 1: [66, 52, 58, 38, 47] };
     m.players.forEach((p) => { p.stamina = stam[p.team][p.idx]; });
@@ -138,7 +159,7 @@ export function stageShot(name, seed = 1) {
   const captain = m.players.find((p) => p.name === 'MARA');
   // Trophy raised so its base clears the captain's head and raised arms and
   // its rim clears the full-time panel above.
-  m.trophy = { x: PITCH.cx, y: PITCH.cy + 4 };
+  m.trophy = { x: PITCH.cx, y: PITCH.cy + 18 };
   m.crowdJump = 1; m.confettiSeed = 7;
   m.ball.x = PITCH.cx; m.ball.y = PITCH.cy + 148; m.ball.z = 0; m.ball.owner = null; m.ball.trail = [];
   return m;
