@@ -200,6 +200,18 @@ export function drawCupCards(ctx, m) {
 }
 
 export function drawFulltime(ctx, m) {
+  // Cup-final bunting strung under the ad boards for the trophy lift:
+  // alternating pennants on a sagging string across the pitch top, drawn
+  // first so the full-time panel covers its middle span.
+  const bunt = ['#ffd166', '#ff5a4e', '#35c4e8', '#7ee787', '#ffffff'];
+  ctx.strokeStyle = 'rgba(255,243,196,0.85)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(84, 138); ctx.quadraticCurveTo(W / 2, 166, W - 84, 138); ctx.stroke();
+  for (let i = 0; i < 36; i++) {
+    const f = i / 35, bx = 92 + f * (W - 184);
+    const by = 139 + Math.sin(f * Math.PI) * 13;
+    ctx.fillStyle = bunt[i % bunt.length];
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + 22, by + 1); ctx.lineTo(bx + 11, by + 24); ctx.closePath(); ctx.fill();
+  }
   box(ctx, 340, 126, 600, 142, 'rgba(6,18,36,0.97)');
   text(ctx, `FULL TIME ${m.score[0]}–${m.score[1]}`, W / 2, 184, 48, '#ffd166');
   const poss = m.possession[0] + m.possession[1] > 0 ? Math.round((m.possession[0] / (m.possession[0] + m.possession[1])) * 100) : 50;

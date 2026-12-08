@@ -149,7 +149,11 @@ export function stageShot(name, seed = 1) {
   // standing scattered from the last run, the keeper clear of the trophy so
   // nobody hides behind it, and the beaten side stands dejected clear of
   // the ladder cards along the bottom.
-  const lift = { '0,0': [400, 462], '0,1': [478, 432], '0,2': [802, 432], '0,3': [548, 452], '0,4': [640, 440], '1,0': [1145, 402], '1,1': [905, 360], '1,2': [960, 470], '1,3': [1085, 330], '1,4': [1040, 500] };
+  // v3.6 staging: the winners spread across the left and centre thirds
+  // instead of clustering under the trophy, and the captain stands beside
+  // the trophy base so her head and number clear it, filling the empty
+  // left third the v3.5 full-time shot left bare.
+  const lift = { '0,0': [285, 415], '0,1': [430, 470], '0,2': [830, 455], '0,3': [505, 385], '0,4': [582, 458], '1,0': [1145, 402], '1,1': [920, 330], '1,2': [985, 455], '1,3': [1095, 315], '1,4': [1055, 485] };
   m.players.forEach((p) => {
     const s = lift[`${p.team},${p.idx}`];
     if (s) { p.x = s[0]; p.y = s[1]; }
