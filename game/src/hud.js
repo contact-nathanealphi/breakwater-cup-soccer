@@ -93,7 +93,7 @@ export function layoutPill(ctx, m, label, px, py, bannerRect) {
   const w = fitWidth(ctx, label, size) + 44, h = 56;
   // Fine offset grid (v3.3): intermediate steps let a pill settle beside its
   // player in a crowded goalmouth instead of drifting to the emptiest corner.
-  const offsets = [[0, -96], [0, 74], [-140, -96], [140, -96], [-140, 74], [140, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [-140, -24], [140, -24], [0, -120], [0, 100], [-140, 126], [140, 126], [0, -150], [0, 126], [-280, -24], [280, -24], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 150], [0, 176], [0, 110], [0, 140], [-90, 110], [90, 110], [-140, 110], [140, 110], [-230, 140], [230, 140], [-280, 126], [280, 126], [-200, -120], [200, -120], [0, 140], [0, -254], [-460, -96], [460, -96], [-460, 74], [460, 74]];
+  const offsets = [[0, -96], [0, 74], [-140, -96], [140, -96], [-140, 74], [140, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [-140, -24], [140, -24], [0, -120], [0, 100], [-140, 126], [140, 126], [0, -150], [0, 126], [-280, -24], [280, -24], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 150], [0, 176], [0, 110], [0, 140], [-90, 110], [90, 110], [-140, 110], [140, 110], [-230, 140], [230, 140], [-280, 126], [280, 126], [-200, -120], [200, -120], [0, 140], [0, -254], [-460, -96], [460, -96], [-460, 74], [460, 74], [70, 90], [-70, 90], [200, 40], [-200, 40], [60, 140], [-60, 140], [120, 40], [-120, 40], [90, -60], [-90, -60]];
   const rectDist = (x, y, px2, py2) => {
     const dx = Math.max(x - px2, 0, px2 - (x + w));
     const dy = Math.max(y - py2, 0, py2 - (y + h));
@@ -123,7 +123,7 @@ export function layoutPill(ctx, m, label, px, py, bannerRect) {
     // from the labelled player costs, so labels stay beside their player
     // instead of drifting to the emptiest corner of the pitch.
     const dist = Math.hypot(x + w / 2 - px, y + h / 2 - py);
-    const score = Math.min(clear, 60) - dist * 0.08;
+    const score = Math.min(clear, 35) - dist * 0.12;
     if (score > bestScore) { bestScore = score; chosen = { x, y }; }
   }
   if (!chosen) chosen = { x: clamp(px - w / 2, 24, W - w - 24), y: clamp(py + 74, 96, H - 130) };
@@ -155,8 +155,8 @@ export function drawLadder(ctx, m, y = 584) {
     const done = m.cupResults[i];
     box(ctx, x, y, w, 62, i === m.cupRound ? 'rgba(90,60,8,0.92)' : 'rgba(6,18,36,0.88)');
     const line1 = done ? `${r.name} ${done}` : `${r.name} ${i === m.cupRound ? `${m.score[0]}–${m.score[1]}` : '—'}`;
-    text(ctx, line1, x + w / 2, y + 29, 27, '#ffffff');
-    text(ctx, `SPD ${r.oppSpeed} · GK ${Math.round(r.gkRead * 100)}% · PRESS ${r.pressSpeed}`, x + w / 2, y + 55, 21, '#bfe3ff', 'center', 700);
+    text(ctx, line1, x + w / 2, y + 29, 28, '#ffffff');
+    text(ctx, `SPD ${r.oppSpeed} · GK ${Math.round(r.gkRead * 100)}% · PRESS ${r.pressSpeed}`, x + w / 2, y + 55, 22, '#bfe3ff', 'center', 700);
   });
 }
 
@@ -168,10 +168,10 @@ export function drawKeycaps(ctx, y0 = 248) {
     let ks = 36;
     while (fitWidth(ctx, k, ks) > 116 && ks > 20) ks -= 1;
     text(ctx, k, x + 66, y0 + 38, ks, '#ffd166');
-    text(ctx, label, x + 66, y0 + 63, 20, '#ffffff');
+    text(ctx, label, x + 66, y0 + 63, 21, '#ffffff');
   });
   box(ctx, 240, y0 + 78, 800, 34, 'rgba(6,18,36,0.88)');
-  text(ctx, 'P PAUSE · R REMATCH · V REPLAY · T 2P LOCAL', W / 2, y0 + 103, 24, '#bfe3ff');
+  text(ctx, 'P PAUSE · R REMATCH · V REPLAY · T 2P LOCAL', W / 2, y0 + 103, 25, '#bfe3ff');
 }
 
 // Kickoff cup cards: one card per difficulty (QF / SF / FINAL) with its
@@ -188,9 +188,9 @@ export function drawCupCards(ctx, m) {
   CUP_ROUNDS.forEach((r, i) => {
     const x = 94 + i * 370, w = 352, y = 556;
     box(ctx, x, y, w, 120, i === m.cupRound ? 'rgba(90,60,8,0.94)' : 'rgba(6,18,36,0.92)');
-    text(ctx, `${r.name} — ${i === m.cupRound ? 'PLAYING' : 'LOCKED'}`, x + w / 2, y + 36, 30, '#ffd166');
-    text(ctx, `SPD ${r.oppSpeed} · GK SAVE ${Math.round(r.gkRead * 100)}%`, x + w / 2, y + 70, 27, '#ffffff');
-    text(ctx, `PRESS ${r.pressSpeed}`, x + w / 2, y + 100, 27, '#bfe3ff');
+    text(ctx, `${r.name} — ${i === m.cupRound ? 'PLAYING' : 'LOCKED'}`, x + w / 2, y + 36, 31, '#ffd166');
+    text(ctx, `SPD ${r.oppSpeed} · GK SAVE ${Math.round(r.gkRead * 100)}%`, x + w / 2, y + 70, 28, '#ffffff');
+    text(ctx, `PRESS ${r.pressSpeed}`, x + w / 2, y + 100, 28, '#bfe3ff');
   });
 }
 
@@ -203,8 +203,14 @@ export function drawFulltime(ctx, m) {
   m.scorers[0].forEach((n) => { counts[n] = (counts[n] || 0) + 1; });
   const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || 'MARA';
   const goals = counts[top] || 1;
-  text(ctx, `SHOTS ${m.stats.shots[0]}–${m.stats.shots[1]} · POSS ${poss}% · PASS ${acc}%`, W / 2, 224, 27);
-  text(ctx, `TOP SCORER ${top} ${goals} GOAL${goals > 1 ? 'S' : ''}`, W / 2, 256, 27, '#bfe3ff');
+  text(ctx, `SHOTS ${m.stats.shots[0]}–${m.stats.shots[1]} · POSS ${poss}% · PASS ${acc}%`, W / 2, 224, 29);
+  text(ctx, `TOP SCORER ${top} ${goals} GOAL${goals > 1 ? 'S' : ''}`, W / 2, 256, 29, '#bfe3ff');
+  // Champions ribbon only after a won final: the cup is decided, so the
+  // lift reads as a title win, not a generic full-time screen.
+  if (m.cupRound === CUP_ROUNDS.length - 1 && m.score[0] > m.score[1]) {
+    box(ctx, 410, 492, 460, 40, 'rgba(245,197,66,0.96)');
+    text(ctx, `★ ${TEAMS[0].key} CHAMPIONS ★`, W / 2, 521, 27, '#3a2a05');
+  }
   drawLadder(ctx, m, 570);
   box(ctx, 520, 640, 240, 36, 'rgba(31,122,61,0.95)');
   text(ctx, 'REMATCH · R', W / 2, 665, 24);

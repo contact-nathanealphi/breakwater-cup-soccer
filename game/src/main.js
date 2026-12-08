@@ -247,7 +247,7 @@ function drawConfetti(ctx, m, t) {
   if (!m.confettiSeed && m.phase !== 'goal' && m.phase !== 'fulltime') return;
   const rng = makeRng(m.confettiSeed || 5);
   const colors = ['#ffd166', '#ff5a4e', '#35c4e8', '#7ee787', '#ffffff'];
-  const n = m.phase === 'fulltime' ? 140 : 165;
+  const n = m.phase === 'fulltime' ? 185 : 165;
   for (let i = 0; i < n; i++) {
     const x = rng() * W, y = (rng() * H + t * 40 * (0.5 + rng())) % H;
     if (y > 86 && y < 132) continue; // keep the ad-board band clear of confetti

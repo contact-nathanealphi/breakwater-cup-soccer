@@ -74,5 +74,13 @@ export function drawTrophy(ctx, x, y, scale = 1) {
   ctx.fillRect(-6, -38, 12, 22); ctx.fillRect(-22, -16, 44, 10); ctx.strokeRect(-22, -16, 44, 10);
   ctx.fillStyle = '#fff3c4'; ctx.font = '800 24px Arial, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('★', 0, -58);
+  // Floodlight sparkles around the cup so the lift catches the light.
+  ctx.strokeStyle = 'rgba(255,243,196,0.95)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  for (const [sx, sy, sr] of [[-58, -104, 8], [62, -96, 7], [-70, -58, 6], [72, -52, 8], [-46, -128, 6], [48, -126, 6], [0, -140, 7]]) {
+    ctx.beginPath();
+    ctx.moveTo(sx - sr, sy); ctx.lineTo(sx + sr, sy);
+    ctx.moveTo(sx, sy - sr); ctx.lineTo(sx, sy + sr);
+    ctx.stroke();
+  }
   ctx.restore();
 }

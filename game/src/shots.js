@@ -124,13 +124,22 @@ export function stageShot(name, seed = 1) {
   m.banner = null; m.bannerT = 0;
   const stamF = { 0: [84, 72, 79, 68, 61], 1: [66, 54, 63, 44, 50] };
   m.players.forEach((p) => { p.stamina = stamF[p.team][p.idx]; });
-  spread(m);
+  // v3.4 staging: the winners gather around the trophy lift instead of
+  // standing scattered from the last run, the keeper clear of the trophy so
+  // nobody hides behind it, and the beaten side stands dejected clear of
+  // the ladder cards along the bottom.
+  const lift = { '0,0': [400, 462], '0,1': [478, 432], '0,2': [802, 432], '0,3': [548, 452], '0,4': [640, 440], '1,0': [1145, 402], '1,1': [905, 360], '1,2': [960, 470], '1,3': [1085, 330], '1,4': [1040, 500] };
+  m.players.forEach((p) => {
+    const s = lift[`${p.team},${p.idx}`];
+    if (s) { p.x = s[0]; p.y = s[1]; }
+    p.pose = p.team === 0 ? 'celebrate' : 'dejected';
+    p.face = p.team === 0 ? 1 : -1;
+  });
   const captain = m.players.find((p) => p.name === 'MARA');
-  captain.x = PITCH.cx; captain.y = PITCH.cy + 38; captain.pose = 'celebrate';
   // Trophy raised so its base clears the captain's head and raised arms and
   // its rim clears the full-time panel above.
   m.trophy = { x: PITCH.cx, y: PITCH.cy + 4 };
   m.crowdJump = 1; m.confettiSeed = 7;
-  m.ball.x = PITCH.cx + 90; m.ball.y = PITCH.cy + 60; m.ball.z = 0; m.ball.owner = null; m.ball.trail = [];
+  m.ball.x = PITCH.cx; m.ball.y = PITCH.cy + 148; m.ball.z = 0; m.ball.owner = null; m.ball.trail = [];
   return m;
 }
