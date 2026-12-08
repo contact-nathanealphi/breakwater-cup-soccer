@@ -10,6 +10,18 @@
 </head>
 <body>
 <canvas id="game" width="1280" height="800"></canvas>
+<!-- Breakwater Cup module map (all logic in src/, loaded as ES modules):
+     config.js tuning + teams + cup rounds · rng.js seeded randomness ·
+     match-state.js score/clock/phase/banners · players.js movement + stamina ·
+     ball-physics.js flight, posts, goal/set-piece detection ·
+     ai-teammates.js support runs + press · ai-opponents.js rival press/counters ·
+     goalkeeper.js saves at the printed read rate · input.js WASD/mouse/2P keys ·
+     render-pitch.js stadium · render-players.js athletes + trophy ·
+     hud.js scorebug, FLOW meter, pills, cup ladder · audio.js WebAudio sounds ·
+     commentary.js ticker lines · replay.js goal replays · shots.js screenshot
+     scenes · main.js fixed-step match loop. Controls: WASD move, mouse aim,
+     click pass, hold shot, Space tackle, F press, Q/E switch, Shift sprint,
+     P pause, R rematch, V replay, T two-player. -->
 <script type="module" src="src/config.js"></script>
 <script type="module" src="src/rng.js"></script>
 <script type="module" src="src/match-state.js"></script>

@@ -91,7 +91,9 @@ export function drawBanner(ctx, line, sub = '') {
 export function layoutPill(ctx, m, label, px, py, bannerRect) {
   const size = 38;
   const w = fitWidth(ctx, label, size) + 44, h = 56;
-  const offsets = [[0, -96], [0, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [0, -150], [0, 126], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 176], [0, 140], [-230, 140], [230, 140], [0, -254], [-460, -96], [460, -96], [-460, 74], [460, 74]];
+  // Fine offset grid (v3.3): intermediate steps let a pill settle beside its
+  // player in a crowded goalmouth instead of drifting to the emptiest corner.
+  const offsets = [[0, -96], [0, 74], [-140, -96], [140, -96], [-140, 74], [140, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [-140, -24], [140, -24], [0, -120], [0, 100], [-140, 126], [140, 126], [0, -150], [0, 126], [-280, -24], [280, -24], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 150], [0, 176], [0, 110], [0, 140], [-90, 110], [90, 110], [-140, 110], [140, 110], [-230, 140], [230, 140], [-280, 126], [280, 126], [-200, -120], [200, -120], [0, 140], [0, -254], [-460, -96], [460, -96], [-460, 74], [460, 74]];
   const rectDist = (x, y, px2, py2) => {
     const dx = Math.max(x - px2, 0, px2 - (x + w));
     const dy = Math.max(y - py2, 0, py2 - (y + h));
@@ -138,7 +140,7 @@ export function drawPillLine(ctx, pill) {
   const d = Math.hypot(pill.px - cx, pill.py - cy);
   if (d < 86) return;
   const ex = pill.px + ((cx - pill.px) / d) * 30, ey = pill.py + ((cy - pill.py) / d) * 30;
-  ctx.strokeStyle = 'rgba(255,209,102,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([7, 4]);
+  ctx.strokeStyle = 'rgba(255,209,102,0.95)'; ctx.lineWidth = 4; ctx.setLineDash([7, 4]);
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
 }
 
@@ -153,8 +155,8 @@ export function drawLadder(ctx, m, y = 584) {
     const done = m.cupResults[i];
     box(ctx, x, y, w, 62, i === m.cupRound ? 'rgba(90,60,8,0.92)' : 'rgba(6,18,36,0.88)');
     const line1 = done ? `${r.name} ${done}` : `${r.name} ${i === m.cupRound ? `${m.score[0]}–${m.score[1]}` : '—'}`;
-    text(ctx, line1, x + w / 2, y + 28, 26, '#ffffff');
-    text(ctx, `SPD ${r.oppSpeed} · GK ${Math.round(r.gkRead * 100)}% · PRESS ${r.pressSpeed}`, x + w / 2, y + 54, 19, '#bfe3ff', 'center', 700);
+    text(ctx, line1, x + w / 2, y + 29, 27, '#ffffff');
+    text(ctx, `SPD ${r.oppSpeed} · GK ${Math.round(r.gkRead * 100)}% · PRESS ${r.pressSpeed}`, x + w / 2, y + 55, 21, '#bfe3ff', 'center', 700);
   });
 }
 
@@ -166,10 +168,10 @@ export function drawKeycaps(ctx, y0 = 248) {
     let ks = 36;
     while (fitWidth(ctx, k, ks) > 116 && ks > 20) ks -= 1;
     text(ctx, k, x + 66, y0 + 38, ks, '#ffd166');
-    text(ctx, label, x + 66, y0 + 62, 18, '#ffffff');
+    text(ctx, label, x + 66, y0 + 63, 20, '#ffffff');
   });
   box(ctx, 240, y0 + 78, 800, 34, 'rgba(6,18,36,0.88)');
-  text(ctx, 'P PAUSE · R REMATCH · V REPLAY · T 2P LOCAL', W / 2, y0 + 102, 22, '#bfe3ff');
+  text(ctx, 'P PAUSE · R REMATCH · V REPLAY · T 2P LOCAL', W / 2, y0 + 103, 24, '#bfe3ff');
 }
 
 // Kickoff cup cards: one card per difficulty (QF / SF / FINAL) with its
@@ -180,15 +182,15 @@ export function drawKeycaps(ctx, y0 = 248) {
 export function drawCupCards(ctx, m) {
   const flow = `FLOW ×1 +${flowBonus(0)}% · ×2 +${flowBonus(3)}% · ×3 +${flowBonus(6)}% · ×4 +${flowBonus(9)}%`;
   box(ctx, 110, 496, 1060, 50, 'rgba(6,18,36,0.94)');
-  let fs = 34;
+  let fs = 36;
   while (fitWidth(ctx, flow, fs) > 1020 && fs > 24) fs -= 1;
   text(ctx, flow, W / 2, 530, fs, '#ffd166');
   CUP_ROUNDS.forEach((r, i) => {
     const x = 94 + i * 370, w = 352, y = 556;
     box(ctx, x, y, w, 120, i === m.cupRound ? 'rgba(90,60,8,0.94)' : 'rgba(6,18,36,0.92)');
-    text(ctx, `${r.name} — ${i === m.cupRound ? 'PLAYING' : 'LOCKED'}`, x + w / 2, y + 34, 28, '#ffd166');
-    text(ctx, `SPD ${r.oppSpeed} · GK SAVE ${Math.round(r.gkRead * 100)}%`, x + w / 2, y + 66, 25, '#ffffff');
-    text(ctx, `PRESS ${r.pressSpeed}`, x + w / 2, y + 96, 25, '#bfe3ff');
+    text(ctx, `${r.name} — ${i === m.cupRound ? 'PLAYING' : 'LOCKED'}`, x + w / 2, y + 36, 30, '#ffd166');
+    text(ctx, `SPD ${r.oppSpeed} · GK SAVE ${Math.round(r.gkRead * 100)}%`, x + w / 2, y + 70, 27, '#ffffff');
+    text(ctx, `PRESS ${r.pressSpeed}`, x + w / 2, y + 100, 27, '#bfe3ff');
   });
 }
 

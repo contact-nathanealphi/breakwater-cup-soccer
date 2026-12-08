@@ -40,7 +40,12 @@ export function stageShot(name, seed = 1) {
     gk.x = 1145; gk.y = 470; gk.pose = 'keeper';
     // Cluster the goalmouth: two attackers and two defenders converge on the
     // scorer/ball line, each pair kept clear of the keeper's drawn edge.
-    const cluster = { '0,1': [985, 475], '0,2': [1090, 372], '1,1': [1110, 408], '1,2': [1000, 382] };
+    // v3.3 staging: the goalmouth cluster sits higher and the trailing
+    // defender wider, freeing the band below the goal so both entity pills
+    // can stack beside their players instead of one drifting mid-pitch.
+    const cluster = { '0,1': [975, 440], '0,2': [1090, 372], '1,1': [1115, 395], '1,2': [1000, 382] };
+    const trailer = m.players.find((p) => p.team === 1 && p.idx === 3);
+    trailer.x = 760; trailer.y = 580;
     m.players.forEach((p) => { const s = cluster[`${p.team},${p.idx}`]; if (s) { p.x = s[0]; p.y = s[1]; } });
     m.players.filter((p) => p.team === 1 && p.role !== 'GK').slice(0, 2).forEach((p) => { p.pose = 'dejected'; });
     m.players.filter((p) => p.team === 0 && p !== scorer).slice(0, 2).forEach((p) => { p.pose = 'celebrate'; });

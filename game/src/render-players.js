@@ -19,7 +19,7 @@ export function drawPlayer(ctx, p, active) {
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(x + 3, y + 21, 15, 5, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(x, y);
-  if (p.pose === 'slide') { ctx.rotate(p.face * 0.9); ctx.scale(1.18, 1.18); }
+  if (p.pose === 'slide') { ctx.rotate(p.face * 0.9); ctx.scale(1.22, 1.22); }
   if (p.pose === 'keeper') { ctx.rotate(p.face * 1.25); ctx.scale(1.25, 1); }
   // Legs.
   ctx.strokeStyle = '#20242c'; ctx.lineWidth = 6; ctx.lineCap = 'round';
@@ -53,7 +53,7 @@ export function drawPlayer(ctx, p, active) {
   ctx.beginPath(); ctx.arc(0, -23, 8.5, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#20242c'; ctx.beginPath(); ctx.arc(0, -26, 8.5, Math.PI, 0); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(-6, -30, 4, 2);
-  ctx.fillStyle = '#ffffff'; ctx.font = '800 16px Arial, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 18px Arial, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(String(p.num), 0, 1);
   ctx.restore();
   // Stamina bar under the feet so it reads as a ground meter, not a hat.
