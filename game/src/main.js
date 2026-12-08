@@ -284,6 +284,37 @@ function render() {
     }
     ctx.setLineDash([]);
   }
+  if (m.phase === 'kickoff') {
+    // Formation lanes at kickoff: dashed team-colour lines link each side's
+    // shape (2-1-1 vs 1-2-1) so the kickoff screen shows the formations the
+    // banner names, with a ring at every node and pennant bunting strung
+    // into the two top corners of the pitch.
+    const bunt = ['#ffd166', '#ff5a4e', '#35c4e8', '#7ee787', '#ffffff'];
+    for (const dir of [1, -1]) {
+      const x0 = dir > 0 ? 84 : W - 84;
+      ctx.strokeStyle = 'rgba(255,243,196,0.85)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(x0, 138);
+      ctx.quadraticCurveTo(x0 + dir * 130, 156, x0 + dir * 260, 142); ctx.stroke();
+      for (let i = 0; i < 9; i++) {
+        const f = i / 8, bx = x0 + dir * (6 + f * 238);
+        const by = 139 + Math.sin(f * Math.PI) * 9;
+        ctx.fillStyle = bunt[i % bunt.length];
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + dir * 22, by + 1); ctx.lineTo(bx + dir * 11, by + 24); ctx.closePath(); ctx.fill();
+      }
+    }
+    for (const team of [0, 1]) {
+      const ps = m.players.filter((p) => p.team === team).sort((a, b) => a.idx - b.idx);
+      ctx.strokeStyle = team === 0 ? 'rgba(255,122,107,0.85)' : 'rgba(93,210,245,0.85)';
+      ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ps.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y + 8); else ctx.lineTo(p.x, p.y + 8); });
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 2.5;
+      for (const p of ps) {
+        ctx.beginPath(); ctx.arc(p.x, p.y + 8, 25, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+  }
   for (const p of sorted) drawPlayer(ctx, p, !shotName && p === activePlayer(m));
   drawBall(ctx, m);
   if (m.trophy) drawTrophy(ctx, m.trophy.x, m.trophy.y, 1.5);
