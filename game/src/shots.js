@@ -38,10 +38,20 @@ export function stageShot(name, seed = 1) {
     scorer.x = 1060; scorer.y = 430; scorer.pose = 'slide'; scorer.face = 1;
     const gk = m.players.find((p) => p.team === 1 && p.role === 'GK');
     gk.x = 1145; gk.y = 470; gk.pose = 'keeper';
+    // Cluster the goalmouth: two attackers and two defenders converge on the
+    // scorer/ball line, each pair kept clear of the keeper's drawn edge.
+    const cluster = { '0,1': [985, 475], '0,2': [1090, 372], '1,1': [1110, 408], '1,2': [1000, 382] };
+    m.players.forEach((p) => { const s = cluster[`${p.team},${p.idx}`]; if (s) { p.x = s[0]; p.y = s[1]; } });
     m.players.filter((p) => p.team === 1 && p.role !== 'GK').slice(0, 2).forEach((p) => { p.pose = 'dejected'; });
     m.players.filter((p) => p.team === 0 && p !== scorer).slice(0, 2).forEach((p) => { p.pose = 'celebrate'; });
     // Ball fully over the line inside the bulged net: left edge past x=1200.
-    m.ball.x = PITCH.right + 20; m.ball.y = PITCH.cy - 22; m.ball.z = 5; m.ball.owner = null; m.ball.vx = 0; m.ball.vy = 0; m.ball.trail = [];
+    // The shot arc stays drawn from the scorer's boot to the net.
+    m.ball.x = PITCH.right + 20; m.ball.y = PITCH.cy - 22; m.ball.z = 5; m.ball.owner = null; m.ball.vx = 0; m.ball.vy = 0;
+    m.ball.trail = [];
+    for (let i = 0; i <= 10; i++) {
+      const f = i / 10;
+      m.ball.trail.push({ x: 1072 + (PITCH.right + 20 - 1072) * f, y: 424 + (PITCH.cy - 22 - 424) * f, z: 8 + Math.sin(f * Math.PI) * 46 });
+    }
     m.netBulge = 1; m.crowdJump = 1; m.phase = 'goal'; m.phaseT = 0.4;
     const stam = { 0: [88, 76, 82, 71, 64], 1: [62, 48, 55, 33, 44] };
     m.players.forEach((p) => { p.stamina = stam[p.team][p.idx]; });

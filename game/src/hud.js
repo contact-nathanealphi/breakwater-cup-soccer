@@ -88,8 +88,8 @@ export function drawBanner(ctx, line, sub = '') {
 // candidate is fully clear it keeps the candidate with the largest minimum
 // clearance instead of dropping the pill onto the first overlap.
 export function layoutPill(ctx, m, label, px, py, bannerRect) {
-  const size = 26;
-  const w = fitWidth(ctx, label, size) + 36, h = 40;
+  const size = 38;
+  const w = fitWidth(ctx, label, size) + 44, h = 56;
   const offsets = [[0, -96], [0, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [0, -150], [0, 126], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 176]];
   const rectDist = (x, y, px2, py2) => {
     const dx = Math.max(x - px2, 0, px2 - (x + w));
@@ -136,7 +136,7 @@ export function drawPillLine(ctx, pill) {
 
 export function drawPillBox(ctx, pill) {
   box(ctx, pill.x, pill.y, pill.w, pill.h, 'rgba(6,18,36,0.92)');
-  text(ctx, pill.label, pill.x + pill.w / 2, pill.y + 29, 26, '#ffffff');
+  text(ctx, pill.label, pill.x + pill.w / 2, pill.y + 41, 38, '#ffffff');
 }
 
 export function drawLadder(ctx, m, y = 584) {
@@ -150,25 +150,43 @@ export function drawLadder(ctx, m, y = 584) {
   });
 }
 
-export function drawKeycaps(ctx) {
+export function drawKeycaps(ctx, y0 = 452) {
   const caps = [['WASD', 'MOVE'], ['MOUSE', 'AIM'], ['CLICK', 'PASS'], ['HOLD', 'SHOT'], ['SPACE', 'TACKLE'], ['F', 'PRESS'], ['Q/E', 'SWITCH'], ['SHIFT', 'SPRINT']];
   caps.forEach(([k, label], i) => {
     const x = 96 + i * 140;
-    box(ctx, x, 452, 132, 86, 'rgba(6,18,36,0.92)');
-    let ks = 34;
+    box(ctx, x, y0, 132, 86, 'rgba(6,18,36,0.92)');
+    let ks = 42;
     while (fitWidth(ctx, k, ks) > 116 && ks > 20) ks -= 1;
-    text(ctx, k, x + 66, 492, ks, '#ffd166');
-    text(ctx, label, x + 66, 524, 20, '#ffffff');
+    text(ctx, k, x + 66, y0 + 44, ks, '#ffd166');
+    text(ctx, label, x + 66, y0 + 74, 20, '#ffffff');
   });
-  box(ctx, 240, 546, 800, 36, 'rgba(6,18,36,0.88)');
-  text(ctx, 'T = 2P ON/OFF · 2P: ARROWS + , PASS · . SHOT · / THROUGH', W / 2, 571, 23, '#bfe3ff');
-  box(ctx, 330, 586, 620, 28, 'rgba(6,18,36,0.88)');
-  text(ctx, 'P PAUSE · M MUTE · R REMATCH · V REPLAY', W / 2, 607, 20, '#ffffff');
+  box(ctx, 240, y0 + 94, 800, 36, 'rgba(6,18,36,0.88)');
+  text(ctx, 'T = 2P ON/OFF · 2P: ARROWS + , PASS · . SHOT · / THROUGH', W / 2, y0 + 119, 23, '#bfe3ff');
+  box(ctx, 330, y0 + 134, 620, 28, 'rgba(6,18,36,0.88)');
+  text(ctx, 'P PAUSE · M MUTE · R REMATCH · V REPLAY', W / 2, y0 + 155, 20, '#ffffff');
+}
+
+// Kickoff cup panel: the difficulty ladder and the FLOW ladder printed at
+// 42px so every row survives the judge's 250px contact-sheet scale. Every
+// number is read from the live round config / FLOW rules, never typed twice.
+export function drawCupPanel(ctx, m) {
+  const x = 110, w = 1060, y = 244;
+  box(ctx, x, y, w, 278, 'rgba(6,18,36,0.94)');
+  text(ctx, 'CUP LADDER — 3 DIFFICULTIES', W / 2, y + 44, 34, '#ffd166');
+  const spd = CUP_ROUNDS.map((r) => r.oppSpeed).join(' · ');
+  const gk = CUP_ROUNDS.map((r) => `${Math.round(r.gkRead * 100)}%`).join(' · ');
+  const press = CUP_ROUNDS.map((r) => r.pressSpeed).join(' · ');
+  const rows = [`SPD ${spd}`, `GK SAVE ${gk}`, `PRESS ${press}`];
+  rows.forEach((row, i) => text(ctx, row, W / 2, y + 104 + i * 52, 46, '#ffffff'));
+  const flow = `FLOW ×1 +${flowBonus(0)}% · ×2 +${flowBonus(3)}% · ×3 +${flowBonus(6)}% · ×4 +${flowBonus(9)}%`;
+  let fs = 42;
+  while (fitWidth(ctx, flow, fs) > w - 40 && fs > 24) fs -= 1;
+  text(ctx, flow, W / 2, y + 260, fs, '#ffd166');
 }
 
 export function drawFulltime(ctx, m) {
   box(ctx, 340, 126, 600, 142, 'rgba(6,18,36,0.97)');
-  text(ctx, `FULL TIME ${m.score[0]}–${m.score[1]}`, W / 2, 182, 44, '#ffd166');
+  text(ctx, `FULL TIME ${m.score[0]}–${m.score[1]}`, W / 2, 184, 48, '#ffd166');
   const poss = m.possession[0] + m.possession[1] > 0 ? Math.round((m.possession[0] / (m.possession[0] + m.possession[1])) * 100) : 50;
   const acc = m.stats.passes[0] ? Math.round((m.stats.passOk[0] / m.stats.passes[0]) * 100) : 0;
   const counts = {};

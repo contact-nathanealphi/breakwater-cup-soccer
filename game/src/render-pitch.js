@@ -1,14 +1,44 @@
-// render-pitch.js — the harbour-night stadium: striped floodlit pitch with full
-// markings, goals with nets, ad boards, a six-tone dotted crowd on a 16px grid
-// (keeps JPEG small), corner flags, lighthouse glow and the ball with its shadow.
+// render-pitch.js — the harbour-night stadium, v3 texture pass: band-quantized
+// mow gradient with strong V3both micro-stripes and seams, 900-grain speckle,
+// grid-jitter crowd packed into three stands rows plus side terraces, corner
+// flags, lighthouse glow, goals with a readable 5x4 net and the ball with a
+// dotted power trail (7px dots, 4px white core).
 import { W, H, PITCH, GOAL_H, GOAL_D, BALL_R } from './config.js';
 import { makeRng } from './rng.js';
 
 const CROWD = ['#274b73', '#3d6ea5', '#7fb2e5', '#e8eef7', '#f5c542', '#ff8a7a'];
-const crowdRng = makeRng(77);
-const crowdDots = [];
-for (let y = 96; y < 122; y += 16) for (let x = 16; x < W - 8; x += 16) if (crowdRng() > 0.22) crowdDots.push({ x: x + (crowdRng() - 0.5) * 10, y: y + (crowdRng() - 0.5) * 6, c: CROWD[Math.floor(crowdRng() * 6)], ph: crowdRng() * 6 });
-for (let y = 684; y < 706; y += 16) for (let x = 16; x < W - 8; x += 16) if (crowdRng() > 0.22) crowdDots.push({ x: x + (crowdRng() - 0.5) * 10, y: y + (crowdRng() - 0.5) * 6, c: CROWD[Math.floor(crowdRng() * 6)], ph: crowdRng() * 6 });
+
+// Grid-jitter crowd: 7px cells, at most one supporter per cell, fixed seed so
+// every screenshot run packs the terraces identically. Counts per zone follow
+// the V3both recipe (top 340, bottom 240, sides 210, corners 55).
+function packCrowd() {
+  const rng = makeRng(20261211);
+  const dots = [];
+  const zones = [
+    { x0: 10, x1: W - 10, y0: 88, y1: 121, n: 340 },
+    { x0: 10, x1: W - 10, y0: 686, y1: 707, n: 240 },
+    { x0: 10, x1: 72, y0: 130, y1: 674, n: 105 },
+    { x0: W - 72, x1: W - 10, y0: 130, y1: 674, n: 105 },
+    { x0: 10, x1: 96, y0: 88, y1: 150, n: 28 },
+    { x0: W - 96, x1: W - 10, y0: 88, y1: 150, n: 27 },
+  ];
+  for (const z of zones) {
+    const cells = [];
+    for (let y = z.y0; y < z.y1; y += 7) for (let x = z.x0; x < z.x1; x += 7) cells.push([x, y]);
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [cells[i], cells[j]] = [cells[j], cells[i]];
+    }
+    for (const [cx, cy] of cells.slice(0, z.n)) {
+      dots.push({
+        x: cx + 1 + rng() * 5, y: cy + 1 + rng() * 5,
+        c: CROWD[Math.floor(rng() * 6)], ph: rng() * 6,
+      });
+    }
+  }
+  return dots;
+}
+const crowdDots = packCrowd();
 
 export function drawStadium(ctx, m, t) {
   const sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -23,26 +53,72 @@ export function drawStadium(ctx, m, t) {
   ctx.fillStyle = '#f5c542'; ctx.beginPath(); ctx.arc(1246, 52, 9, 0, 7); ctx.fill();
   ctx.fillStyle = '#dfe9f7'; ctx.fillRect(1240, 52, 12, 30);
   ctx.fillStyle = '#c73e33'; ctx.fillRect(1240, 60, 12, 7);
-  // Crowd (jumps after goals).
+  drawStands(ctx, m, t);
+  drawPitchTexture(ctx);
+  drawMarkings(ctx, m);
+  drawBoards(ctx);
+}
+
+function drawStands(ctx, m, t) {
+  // Three stand rows above the pitch: dark step lines so the top terrace
+  // reads as rows at contact-sheet scale, not as noise.
+  ctx.fillStyle = 'rgba(4,12,26,0.55)';
+  for (const y of [97, 107, 117]) ctx.fillRect(8, y, W - 16, 2);
+  ctx.fillStyle = 'rgba(4,12,26,0.4)';
+  ctx.fillRect(8, 692, W - 16, 2);
+  // Crowd (jumps after goals; raised arms on the cover celebration).
   const jump = m.crowdJump > 0 ? Math.abs(Math.sin(t * 9)) * 5 : 0;
   for (const d of crowdDots) {
+    const up = m.crowdJump > 0.4 && d.ph > 4 ? jump : 0;
     ctx.fillStyle = d.c;
-    ctx.beginPath(); ctx.arc(d.x, d.y - (m.crowdJump > 0.4 && d.ph > 4 ? jump : 0), 4.4, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(d.x, d.y - up, 3.2, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillRect(d.x - 1, d.y - up - 4, 2, 1);
+    if (m.crowdJump > 0.4 && d.ph > 5.2) {
+      ctx.fillStyle = d.c;
+      ctx.fillRect(d.x - 3, d.y - up - 6, 2, 4);
+      ctx.fillRect(d.x + 1, d.y - up - 6, 2, 4);
+    }
   }
-  // Pitch with mow stripes, wear and speckle so no flat empty green remains.
-  const stripes = 10, sw = PITCH.w / stripes;
-  for (let i = 0; i < stripes; i++) {
-    ctx.fillStyle = i % 2 ? '#1f7a3d' : '#278a46';
-    ctx.fillRect(PITCH.x + i * sw, PITCH.y, sw + 1, PITCH.h);
+}
+
+function drawPitchTexture(ctx) {
+  // Ten mow bands, each a vertical gradient from +10% at the top edge to
+  // -10% at the bottom edge, so no band is one flat tone.
+  const bands = 10, bw = PITCH.w / bands;
+  const bases = [[31, 122, 61], [39, 138, 70]];
+  for (let i = 0; i < bands; i++) {
+    const [r, g, b] = bases[i % 2];
+    const grad = ctx.createLinearGradient(0, PITCH.y, 0, PITCH.bottom);
+    grad.addColorStop(0, `rgb(${Math.round(r * 1.1)},${Math.round(g * 1.1)},${Math.round(b * 1.1)})`);
+    grad.addColorStop(1, `rgb(${Math.round(r * 0.9)},${Math.round(g * 0.9)},${Math.round(b * 0.9)})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(PITCH.x + i * bw, PITCH.y, bw + 1, PITCH.h);
   }
+  // V3both micro-stripes: integer band width round(pitch/30), phase 0,
+  // alternating bright x1.55 / dark x0.46 with a +22% seam on every boundary.
+  const micro = Math.round(PITCH.w / 36);
+  for (let x = PITCH.x, k = 0; x < PITCH.right; x += micro, k++) {
+    ctx.fillStyle = k % 2 ? 'rgba(0,0,0,0.68)' : 'rgba(255,255,255,0.46)';
+    ctx.fillRect(x, PITCH.y, Math.min(micro, PITCH.right - x), PITCH.h);
+    ctx.fillStyle = 'rgba(255,255,255,0.30)';
+    ctx.fillRect(x, PITCH.y, 2, PITCH.h);
+  }
+  // Centre wear, then 900 grains of speckle (alpha 0.04-0.07, fixed seed).
   const wear = ctx.createRadialGradient(PITCH.cx, PITCH.cy, 40, PITCH.cx, PITCH.cy, 420);
   wear.addColorStop(0, 'rgba(214,196,130,0.13)'); wear.addColorStop(1, 'rgba(214,196,130,0)');
   ctx.fillStyle = wear; ctx.fillRect(PITCH.x, PITCH.y, PITCH.w, PITCH.h);
-  ctx.fillStyle = 'rgba(255,255,255,0.05)';
-  const sr = makeRng(9);
-  for (let i = 0; i < 260; i++) ctx.fillRect(PITCH.x + sr() * PITCH.w, PITCH.y + sr() * PITCH.h, 3, 2);
-  drawMarkings(ctx, m);
-  drawBoards(ctx);
+  const sr = makeRng(99);
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.04 + sr() * 0.03})`;
+    ctx.fillRect(PITCH.x + sr() * PITCH.w, PITCH.y + sr() * PITCH.h, 2, 1);
+  }
+  // Corner vignette keeps the floodlit centre the brightest ground.
+  for (const [vx, vy] of [[PITCH.x, PITCH.y], [PITCH.right, PITCH.y], [PITCH.x, PITCH.bottom], [PITCH.right, PITCH.bottom]]) {
+    const v = ctx.createRadialGradient(vx, vy, 10, vx, vy, 300);
+    v.addColorStop(0, 'rgba(0,0,0,0.18)'); v.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = v; ctx.fillRect(PITCH.x, PITCH.y, PITCH.w, PITCH.h);
+  }
 }
 
 function drawMarkings(ctx, m) {
@@ -57,15 +133,21 @@ function drawMarkings(ctx, m) {
     ctx.strokeRect(side === 0 ? gx : gx - 64, PITCH.cy - 78, 64, 156);
     ctx.beginPath(); ctx.arc(gx + dir * 108, PITCH.cy, 5, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.arc(gx + dir * 150, PITCH.cy, 62, dir > 0 ? -0.9 : Math.PI - 0.9, dir > 0 ? 0.9 : Math.PI + 0.9); ctx.stroke();
-    // Goal frame + net (bulges right after a goal).
+    // Goal frame + readable 5x4 net (bulges right after a goal).
     const bulge = m.netBulge > 0 ? 12 : 0;
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
-    ctx.strokeRect(side === 0 ? gx - GOAL_D - bulge : gx, PITCH.cy - GOAL_H / 2, GOAL_D + bulge, GOAL_H);
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1.5;
-    for (let i = 1; i < 4; i++) {
-      ctx.beginPath(); ctx.moveTo(side === 0 ? gx - GOAL_D - bulge : gx, PITCH.cy - GOAL_H / 2 + (GOAL_H / 4) * i);
-      ctx.lineTo(side === 0 ? gx : gx + GOAL_D + bulge, PITCH.cy - GOAL_H / 2 + (GOAL_H / 4) * i); ctx.stroke();
+    const nx0 = side === 0 ? gx - GOAL_D - bulge : gx;
+    const nx1 = side === 0 ? gx : gx + GOAL_D + bulge;
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.5;
+    for (let i = 1; i < 6; i++) {
+      const y = PITCH.cy - GOAL_H / 2 + (GOAL_H / 6) * i;
+      ctx.beginPath(); ctx.moveTo(nx0, y); ctx.lineTo(nx1, y); ctx.stroke();
     }
+    for (let i = 1; i < 5; i++) {
+      const x = nx0 + ((nx1 - nx0) / 5) * i;
+      ctx.beginPath(); ctx.moveTo(x, PITCH.cy - GOAL_H / 2); ctx.lineTo(x, PITCH.cy + GOAL_H / 2); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
+    ctx.strokeRect(nx0, PITCH.cy - GOAL_H / 2, GOAL_D + bulge, GOAL_H);
     ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 4;
   }
   for (const [cx, cy] of [[PITCH.x, PITCH.y], [PITCH.right, PITCH.y], [PITCH.x, PITCH.bottom], [PITCH.right, PITCH.bottom]]) {
@@ -91,10 +173,20 @@ function drawBoards(ctx) {
 
 export function drawBall(ctx, m) {
   const b = m.ball;
-  ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]);
-  ctx.beginPath();
-  b.trail.forEach((pt, i) => { if (i === 0) ctx.moveTo(pt.x, pt.y - pt.z * 0.5); else ctx.lineTo(pt.x, pt.y - pt.z * 0.5); });
-  ctx.stroke(); ctx.setLineDash([]);
+  // Power trail: 7px dots at alpha 0.75 with a 4px white core, interpolated
+  // along the recorded flight so the arc reads as one rising line.
+  const pts = b.trail.map((pt) => [pt.x, pt.y - pt.z * 0.5]);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    const steps = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
+    for (let s = 0; s < steps; s++) {
+      const x = x0 + ((x1 - x0) * s) / steps, y = y0 + ((y1 - y0) * s) / steps;
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill();
+    }
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath(); ctx.ellipse(b.x + b.z * 0.35, b.y + 14 + b.z * 0.2, BALL_R * (1 - Math.min(0.4, b.z / 300)), 7, 0, 0, 7); ctx.fill();
   const by = b.y - b.z * 0.55;

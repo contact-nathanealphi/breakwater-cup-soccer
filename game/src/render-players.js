@@ -15,6 +15,9 @@ export function drawPlayer(ctx, p, active) {
     ctx.beginPath(); ctx.ellipse(x, y + 18, 24, 9, 0, 0, 7); ctx.stroke();
   }
   const run = Math.sin(p.anim) * 7;
+  // Floodlight shadow falls +3px to the right, matching the pitch vignette.
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(x + 3, y + 21, 15, 5, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(x, y);
   if (p.pose === 'slide') ctx.rotate(p.face * 0.9);
   if (p.pose === 'keeper') { ctx.rotate(p.face * 1.25); ctx.scale(1.25, 1); }
@@ -25,11 +28,18 @@ export function drawPlayer(ctx, p, active) {
   } else {
     ctx.beginPath(); ctx.moveTo(-5, 8); ctx.lineTo(-6 + run, 20); ctx.moveTo(5, 8); ctx.lineTo(6 - run, 20); ctx.stroke();
   }
-  // Shorts + torso.
+  // Shorts + torso with two-tone shading: a light strip on the floodlit
+  // left third and a shadow strip on the right, so kits stay separable at
+  // contact-sheet scale.
   ctx.fillStyle = kit.shorts; ctx.fillRect(-10, 2, 20, 9);
   ctx.fillStyle = p.role === 'GK' ? '#f5c542' : kit.kit;
-  ctx.strokeStyle = 'rgba(10,20,35,0.55)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(10,20,35,0.7)'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.roundRect(-13, -16, 26, 22, 7); ctx.fill(); ctx.stroke();
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(-13, -16, 26, 22, 7); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(-13, -16, 8, 22);
+  ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(5, -16, 8, 22);
+  ctx.restore();
   // Arms by pose.
   ctx.strokeStyle = p.role === 'GK' ? '#f5c542' : kit.kitDark; ctx.lineWidth = 5.5;
   ctx.beginPath();
@@ -42,6 +52,7 @@ export function drawPlayer(ctx, p, active) {
   ctx.fillStyle = SKIN[p.idx % SKIN.length]; ctx.strokeStyle = 'rgba(10,20,35,0.5)'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(0, -23, 8.5, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#20242c'; ctx.beginPath(); ctx.arc(0, -26, 8.5, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(-6, -30, 4, 2);
   ctx.fillStyle = '#ffffff'; ctx.font = '800 16px Arial, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(String(p.num), 0, 1);
   ctx.restore();

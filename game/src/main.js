@@ -10,7 +10,7 @@ import { aiOpponent } from './ai-opponents.js';
 import { stepKeeper } from './goalkeeper.js';
 import { drawStadium, drawBall } from './render-pitch.js';
 import { drawPlayer, drawTrophy } from './render-players.js';
-import { drawHud, layoutPill, drawPillLine, drawPillBox, drawLadder, drawKeycaps, drawFulltime } from './hud.js';
+import { drawHud, layoutPill, drawPillLine, drawPillBox, drawLadder, drawKeycaps, drawCupPanel, drawFulltime } from './hud.js';
 import { makeInput, wasPressed } from './input.js';
 import { sfx } from './audio.js';
 import { tickerFor, scorerLine } from './commentary.js';
@@ -278,8 +278,8 @@ function render() {
   drawHud(ctx, m, !!shotName);
   let bannerRect = null;
   if (m.banner && m.bannerT > 0) bannerRect = { x: 140, y: 148, w: 1000, h: 88 };
-  if (m.showKeycaps) drawKeycaps(ctx);
-  if (m.showLadder) drawLadder(ctx, m, 618);
+  if (m.showKeycaps) drawKeycaps(ctx, m.showLadder ? 530 : 452);
+  if (m.showLadder) drawCupPanel(ctx, m);
   if (m.phase === 'fulltime') drawFulltime(ctx, m);
   if (m.pills) {
     m._pillRects = [];
