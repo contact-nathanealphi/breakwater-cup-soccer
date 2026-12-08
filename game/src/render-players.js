@@ -19,7 +19,7 @@ export function drawPlayer(ctx, p, active) {
   ctx.fillStyle = 'rgba(0,0,0,0.22)';
   ctx.beginPath(); ctx.ellipse(x + 3, y + 21, 15, 5, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(x, y);
-  if (p.pose === 'slide') ctx.rotate(p.face * 0.9);
+  if (p.pose === 'slide') { ctx.rotate(p.face * 0.9); ctx.scale(1.18, 1.18); }
   if (p.pose === 'keeper') { ctx.rotate(p.face * 1.25); ctx.scale(1.25, 1); }
   // Legs.
   ctx.strokeStyle = '#20242c'; ctx.lineWidth = 6; ctx.lineCap = 'round';

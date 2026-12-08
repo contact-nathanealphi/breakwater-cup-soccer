@@ -44,6 +44,10 @@ export function stageShot(name, seed = 1) {
     m.players.forEach((p) => { const s = cluster[`${p.team},${p.idx}`]; if (s) { p.x = s[0]; p.y = s[1]; } });
     m.players.filter((p) => p.team === 1 && p.role !== 'GK').slice(0, 2).forEach((p) => { p.pose = 'dejected'; });
     m.players.filter((p) => p.team === 0 && p !== scorer).slice(0, 2).forEach((p) => { p.pose = 'celebrate'; });
+    // Trailing midfielder joins the celebration in the middle third so the
+    // cover reads as a team converging on the goal, not two isolated groups.
+    const jun = m.players.find((p) => p.name === 'JUN');
+    jun.x = 715; jun.y = 505; jun.pose = 'celebrate'; jun.face = 1;
     // Ball fully over the line inside the bulged net: left edge past x=1200.
     // The shot arc stays drawn from the scorer's boot to the net.
     m.ball.x = PITCH.right + 20; m.ball.y = PITCH.cy - 22; m.ball.z = 5; m.ball.owner = null; m.ball.vx = 0; m.ball.vy = 0;
@@ -57,8 +61,8 @@ export function stageShot(name, seed = 1) {
     m.players.forEach((p) => { p.stamina = stam[p.team][p.idx]; });
     setBanner(m, `GOAL! FLOW ×${flowLevel(9)} — 9-PASS CHAIN · SHOT POWER +${flowBonus(9)}%`, 'MARA SLIDES IT HOME AT 89:12', 99);
     m.pills = [
-      { label: '#9 MARA — SLIDE FINISH', x: scorer.x, y: scorer.y },
-      { label: '#1 GK IVO — BEATEN', x: gk.x, y: gk.y },
+      { label: '#9 MARA — GOAL!', x: scorer.x, y: scorer.y },
+      { label: '#1 IVO — BEATEN', x: gk.x, y: gk.y },
     ];
     m.confettiSeed = 42;
     return m;
@@ -97,7 +101,7 @@ export function stageShot(name, seed = 1) {
     const m = newMatch(seed, 0);
     resetKickoff(m, 0);
     m.time = 0; m.score = [0, 0];
-    const form = { '0,1': [300, 310], '0,2': [300, 420], '0,3': [500, 330], '0,4': [598, 400], '1,1': [980, 365], '1,2': [780, 310], '1,3': [780, 420], '1,4': [682, 400] };
+    const form = { '0,1': [300, 390], '0,2': [300, 462], '0,3': [500, 410], '0,4': [598, 448], '1,1': [980, 428], '1,2': [780, 390], '1,3': [780, 462], '1,4': [682, 448] };
     m.players.forEach((p) => { const s = form[`${p.team},${p.idx}`]; if (s) { p.x = s[0]; p.y = s[1]; } });
     m.stats.shots = [0, 0]; m.possession = [0, 0];
     setBanner(m, 'HARBOUR 2-1-1 vs BREAKWATER 1-2-1', 'CUP RUN QF → SF → FINAL · ENTER TO PLAY', 99);

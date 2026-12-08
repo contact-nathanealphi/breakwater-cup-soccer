@@ -37,13 +37,13 @@ export function drawHud(ctx, m, shotMode) {
   // Possession + shots.
   const poss = m.possession[0] + m.possession[1] > 0 ? Math.round((m.possession[0] / (m.possession[0] + m.possession[1])) * 100) : 50;
   box(ctx, 24, H - 92, 360, 64);
-  text(ctx, `POSS ${poss}% · SHOTS ${m.stats.shots[0]}–${m.stats.shots[1]}`, 204, H - 50, 27);
+  text(ctx, `POSS ${poss}% · SHOTS ${m.stats.shots[0]}–${m.stats.shots[1]}`, 204, H - 50, 30);
   // FLOW meter (permanent, numbered) + shot power when charging.
   const chain = Math.max(m.chain[0], m.chain[1]);
   const fl = flowLevel(chain), fb = flowBonus(chain);
   box(ctx, 396, H - 92, 488, 64);
   const flowLine = `FLOW ×${fl} · ${chain} PASSES · SHOT +${fb}%`;
-  let flowSize = 28;
+  let flowSize = 30;
   while (fitWidth(ctx, flowLine, flowSize) > 452 && flowSize > 20) flowSize -= 1;
   text(ctx, flowLine, 640, H - 50, flowSize, '#ffd166');
   ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(424, H - 38, 432, 10);
@@ -60,7 +60,7 @@ export function drawHud(ctx, m, shotMode) {
   // Team stamina.
   const st = [0, 1].map((t) => Math.round(m.players.filter((p) => p.team === t).reduce((a, p) => a + p.stamina, 0) / 5));
   box(ctx, W - 376, H - 92, 352, 64);
-  text(ctx, `STAMINA ${st[0]} / ${st[1]}`, W - 200, H - 50, 27, st[0] < 40 ? '#ff8a7a' : '#fff');
+  text(ctx, `STAMINA ${st[0]} / ${st[1]}`, W - 200, H - 50, 30, st[0] < 40 ? '#ff8a7a' : '#fff');
   ctx.fillStyle = TEAMS[0].kit; ctx.fillRect(W - 356, H - 38, 150 * (st[0] / 100), 9);
   ctx.fillStyle = TEAMS[1].kit; ctx.fillRect(W - 196, H - 38, 150 * (st[1] / 100), 9);
   // Footer count line, auto-fitted so both margins stay at least 48px.
@@ -73,12 +73,13 @@ export function drawHud(ctx, m, shotMode) {
 }
 
 export function drawBanner(ctx, line, sub = '') {
-  const size = 36;
+  let size = 38;
+  while (fitWidth(ctx, line, size) > 1094 && size > 28) size -= 1;
   const w = Math.min(1150, fitWidth(ctx, line, size) + 56);
   const x = (W - w) / 2;
   box(ctx, x, 148, w, sub ? 88 : 64, 'rgba(120,20,16,0.92)');
   text(ctx, line, W / 2, 192, size, '#ffffff');
-  if (sub) text(ctx, sub, W / 2, 226, 26, '#ffd166');
+  if (sub) text(ctx, sub, W / 2, 226, 28, '#ffd166');
   return { x, y: 148, w, h: sub ? 88 : 64 };
 }
 
@@ -90,33 +91,40 @@ export function drawBanner(ctx, line, sub = '') {
 export function layoutPill(ctx, m, label, px, py, bannerRect) {
   const size = 38;
   const w = fitWidth(ctx, label, size) + 44, h = 56;
-  const offsets = [[0, -96], [0, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [0, -150], [0, 126], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 176]];
+  const offsets = [[0, -96], [0, 74], [-230, -96], [230, -96], [-230, 74], [230, 74], [0, -150], [0, 126], [-350, -24], [350, -24], [-350, 74], [350, 74], [0, -200], [0, 176], [0, 140], [-230, 140], [230, 140], [0, -254], [-460, -96], [460, -96], [-460, 74], [460, 74]];
   const rectDist = (x, y, px2, py2) => {
     const dx = Math.max(x - px2, 0, px2 - (x + w));
     const dy = Math.max(y - py2, 0, py2 - (y + h));
     return Math.hypot(dx, dy);
   };
+  const overlaps = (x, y, r, pad) => x < r.x + r.w + pad && x + w > r.x - pad && y < r.y + r.h + pad && y + h > r.y - pad;
   const clearanceOf = (x, y) => {
     let min = Infinity;
     for (const p of m.players) min = Math.min(min, rectDist(x, y, p.x, p.y));
     min = Math.min(min, rectDist(x, y, m.ball.x, m.ball.y - m.ball.z * 0.55) - 4);
-    if (bannerRect && x < bannerRect.x + bannerRect.w && x + w > bannerRect.x && y < bannerRect.y + bannerRect.h + 14 && y + h > bannerRect.y - 14) min = Math.min(min, 0);
+    if (bannerRect && overlaps(x, y, bannerRect, 14)) min = Math.min(min, 0);
+    // The shot-power box is drawn by the HUD before pills; never cover it.
+    if (m.charge && overlaps(x, y, { x: 452, y: 596, w: 376, h: 62 }, 10)) min = Math.min(min, 0);
+    // Pills never overlap each other: an overlap is a hard rejection, not a
+    // soft penalty, so two labels can never stack into unreadable mush.
     if (m._pillRects) {
-      for (const r of m._pillRects) {
-        const dx = Math.max(x - (r.x + r.w), 0, r.x - (x + w));
-        const dy = Math.max(y - (r.y + r.h), 0, r.y - (y + h));
-        min = Math.min(min, Math.hypot(dx, dy) + 38);
-      }
+      for (const r of m._pillRects) if (overlaps(x, y, r, 12)) return -1000;
     }
     return min;
   };
   let chosen = null, bestScore = -Infinity;
   for (const [ox, oy] of offsets) {
     const x = clamp(px + ox - w / 2, 24, W - w - 24), y = clamp(py + oy, 96, H - 130);
-    const score = clearanceOf(x, y);
-    if (score >= 50) { chosen = { x, y }; break; }
+    const clear = clearanceOf(x, y);
+    if (clear < 0) continue;
+    // Prefer clear AND near: clearance past 60px earns nothing, distance
+    // from the labelled player costs, so labels stay beside their player
+    // instead of drifting to the emptiest corner of the pitch.
+    const dist = Math.hypot(x + w / 2 - px, y + h / 2 - py);
+    const score = Math.min(clear, 60) - dist * 0.08;
     if (score > bestScore) { bestScore = score; chosen = { x, y }; }
   }
+  if (!chosen) chosen = { x: clamp(px - w / 2, 24, W - w - 24), y: clamp(py + 74, 96, H - 130) };
   (m._pillRects = m._pillRects || []).push({ x: chosen.x, y: chosen.y, w, h });
   return { x: chosen.x, y: chosen.y, w, h, label, px, py, clearance: Math.round(clearanceOf(chosen.x, chosen.y)) };
 }
@@ -130,7 +138,7 @@ export function drawPillLine(ctx, pill) {
   const d = Math.hypot(pill.px - cx, pill.py - cy);
   if (d < 86) return;
   const ex = pill.px + ((cx - pill.px) / d) * 30, ey = pill.py + ((cy - pill.py) / d) * 30;
-  ctx.strokeStyle = 'rgba(255,209,102,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(255,209,102,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([7, 4]);
   ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
 }
 
@@ -145,43 +153,43 @@ export function drawLadder(ctx, m, y = 584) {
     const done = m.cupResults[i];
     box(ctx, x, y, w, 62, i === m.cupRound ? 'rgba(90,60,8,0.92)' : 'rgba(6,18,36,0.88)');
     const line1 = done ? `${r.name} ${done}` : `${r.name} ${i === m.cupRound ? `${m.score[0]}–${m.score[1]}` : '—'}`;
-    text(ctx, line1, x + w / 2, y + 28, 24, '#ffffff');
-    text(ctx, `SPD ${r.oppSpeed} · GK ${Math.round(r.gkRead * 100)}% · PRESS ${r.pressSpeed}`, x + w / 2, y + 52, 17, '#bfe3ff', 'center', 700);
+    text(ctx, line1, x + w / 2, y + 28, 26, '#ffffff');
+    text(ctx, `SPD ${r.oppSpeed} · GK ${Math.round(r.gkRead * 100)}% · PRESS ${r.pressSpeed}`, x + w / 2, y + 54, 19, '#bfe3ff', 'center', 700);
   });
 }
 
-export function drawKeycaps(ctx, y0 = 452) {
+export function drawKeycaps(ctx, y0 = 248) {
   const caps = [['WASD', 'MOVE'], ['MOUSE', 'AIM'], ['CLICK', 'PASS'], ['HOLD', 'SHOT'], ['SPACE', 'TACKLE'], ['F', 'PRESS'], ['Q/E', 'SWITCH'], ['SHIFT', 'SPRINT']];
   caps.forEach(([k, label], i) => {
     const x = 96 + i * 140;
-    box(ctx, x, y0, 132, 86, 'rgba(6,18,36,0.92)');
-    let ks = 42;
+    box(ctx, x, y0, 132, 70, 'rgba(6,18,36,0.92)');
+    let ks = 36;
     while (fitWidth(ctx, k, ks) > 116 && ks > 20) ks -= 1;
-    text(ctx, k, x + 66, y0 + 44, ks, '#ffd166');
-    text(ctx, label, x + 66, y0 + 74, 20, '#ffffff');
+    text(ctx, k, x + 66, y0 + 38, ks, '#ffd166');
+    text(ctx, label, x + 66, y0 + 62, 18, '#ffffff');
   });
-  box(ctx, 240, y0 + 94, 800, 36, 'rgba(6,18,36,0.88)');
-  text(ctx, 'T = 2P ON/OFF · 2P: ARROWS + , PASS · . SHOT · / THROUGH', W / 2, y0 + 119, 23, '#bfe3ff');
-  box(ctx, 330, y0 + 134, 620, 28, 'rgba(6,18,36,0.88)');
-  text(ctx, 'P PAUSE · M MUTE · R REMATCH · V REPLAY', W / 2, y0 + 155, 20, '#ffffff');
+  box(ctx, 240, y0 + 78, 800, 34, 'rgba(6,18,36,0.88)');
+  text(ctx, 'P PAUSE · R REMATCH · V REPLAY · T 2P LOCAL', W / 2, y0 + 102, 22, '#bfe3ff');
 }
 
-// Kickoff cup panel: the difficulty ladder and the FLOW ladder printed at
-// 42px so every row survives the judge's 250px contact-sheet scale. Every
-// number is read from the live round config / FLOW rules, never typed twice.
-export function drawCupPanel(ctx, m) {
-  const x = 110, w = 1060, y = 244;
-  box(ctx, x, y, w, 278, 'rgba(6,18,36,0.94)');
-  text(ctx, 'CUP LADDER — 3 DIFFICULTIES', W / 2, y + 44, 34, '#ffd166');
-  const spd = CUP_ROUNDS.map((r) => r.oppSpeed).join(' · ');
-  const gk = CUP_ROUNDS.map((r) => `${Math.round(r.gkRead * 100)}%`).join(' · ');
-  const press = CUP_ROUNDS.map((r) => r.pressSpeed).join(' · ');
-  const rows = [`SPD ${spd}`, `GK SAVE ${gk}`, `PRESS ${press}`];
-  rows.forEach((row, i) => text(ctx, row, W / 2, y + 104 + i * 52, 46, '#ffffff'));
+// Kickoff cup cards: one card per difficulty (QF / SF / FINAL) with its
+// speed, keeper-read and press numbers at 25px+, plus the FLOW ladder as a
+// wide bar — laid out below the formation so both teams stay visible on the
+// pitch instead of hiding behind one opaque panel. Every number is read
+// from the live round config / FLOW rules, never typed twice.
+export function drawCupCards(ctx, m) {
   const flow = `FLOW ×1 +${flowBonus(0)}% · ×2 +${flowBonus(3)}% · ×3 +${flowBonus(6)}% · ×4 +${flowBonus(9)}%`;
-  let fs = 42;
-  while (fitWidth(ctx, flow, fs) > w - 40 && fs > 24) fs -= 1;
-  text(ctx, flow, W / 2, y + 260, fs, '#ffd166');
+  box(ctx, 110, 496, 1060, 50, 'rgba(6,18,36,0.94)');
+  let fs = 34;
+  while (fitWidth(ctx, flow, fs) > 1020 && fs > 24) fs -= 1;
+  text(ctx, flow, W / 2, 530, fs, '#ffd166');
+  CUP_ROUNDS.forEach((r, i) => {
+    const x = 94 + i * 370, w = 352, y = 556;
+    box(ctx, x, y, w, 120, i === m.cupRound ? 'rgba(90,60,8,0.94)' : 'rgba(6,18,36,0.92)');
+    text(ctx, `${r.name} — ${i === m.cupRound ? 'PLAYING' : 'LOCKED'}`, x + w / 2, y + 34, 28, '#ffd166');
+    text(ctx, `SPD ${r.oppSpeed} · GK SAVE ${Math.round(r.gkRead * 100)}%`, x + w / 2, y + 66, 25, '#ffffff');
+    text(ctx, `PRESS ${r.pressSpeed}`, x + w / 2, y + 96, 25, '#bfe3ff');
+  });
 }
 
 export function drawFulltime(ctx, m) {
