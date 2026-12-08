@@ -10,17 +10,17 @@ const CROWD = ['#274b73', '#3d6ea5', '#7fb2e5', '#e8eef7', '#f5c542', '#ff8a7a']
 
 // Grid-jitter crowd: 7px cells, at most one supporter per cell, fixed seed so
 // every screenshot run packs the terraces identically. Counts per zone follow
-// the V3both recipe (top 340, bottom 240, sides 210, corners 55).
+// the V5strong recipe (top 390, bottom 275, sides 240, corners 65).
 function packCrowd() {
   const rng = makeRng(20261211);
   const dots = [];
   const zones = [
-    { x0: 10, x1: W - 10, y0: 88, y1: 121, n: 340 },
-    { x0: 10, x1: W - 10, y0: 686, y1: 707, n: 240 },
-    { x0: 10, x1: 72, y0: 130, y1: 674, n: 105 },
-    { x0: W - 72, x1: W - 10, y0: 130, y1: 674, n: 105 },
-    { x0: 10, x1: 96, y0: 88, y1: 150, n: 28 },
-    { x0: W - 96, x1: W - 10, y0: 88, y1: 150, n: 27 },
+    { x0: 10, x1: W - 10, y0: 88, y1: 121, n: 390 },
+    { x0: 10, x1: W - 10, y0: 686, y1: 707, n: 275 },
+    { x0: 10, x1: 72, y0: 130, y1: 674, n: 120 },
+    { x0: W - 72, x1: W - 10, y0: 130, y1: 674, n: 120 },
+    { x0: 10, x1: 96, y0: 88, y1: 150, n: 33 },
+    { x0: W - 96, x1: W - 10, y0: 88, y1: 150, n: 32 },
   ];
   for (const z of zones) {
     const cells = [];
@@ -95,13 +95,14 @@ function drawPitchTexture(ctx) {
     ctx.fillStyle = grad;
     ctx.fillRect(PITCH.x + i * bw, PITCH.y, bw + 1, PITCH.h);
   }
-  // V3both micro-stripes: integer band width round(pitch/30), phase 0,
-  // alternating bright x1.55 / dark x0.46 with a +22% seam on every boundary.
+  // V5strong micro-stripes: integer band width round(pitch/36), phase 0,
+  // alternating bright x1.68 / dark x0.40 with a +26% seam on every boundary.
+  // Overlay alphas below reproduce those multipliers on the mow bases.
   const micro = Math.round(PITCH.w / 36);
   for (let x = PITCH.x, k = 0; x < PITCH.right; x += micro, k++) {
-    ctx.fillStyle = k % 2 ? 'rgba(0,0,0,0.68)' : 'rgba(255,255,255,0.46)';
+    ctx.fillStyle = k % 2 ? 'rgba(0,0,0,0.74)' : 'rgba(255,255,255,0.64)';
     ctx.fillRect(x, PITCH.y, Math.min(micro, PITCH.right - x), PITCH.h);
-    ctx.fillStyle = 'rgba(255,255,255,0.30)';
+    ctx.fillStyle = 'rgba(255,255,255,0.36)';
     ctx.fillRect(x, PITCH.y, 2, PITCH.h);
   }
   // Centre wear, then 900 grains of speckle (alpha 0.04-0.07, fixed seed).
